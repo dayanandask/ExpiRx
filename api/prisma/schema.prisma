@@ -1,0 +1,107 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PHARMACIST
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String
+  name          String
+  role          UserRole  @default(PHARMACIST)
+  pharmacyId    String?   @unique
+  pharmacy      Pharmacy? @relation(fields: [pharmacyId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Pharmacy {
+  id            String     @id @default(cuid())
+  name          String
+  gstin         String     @unique
+  licenseNumber String
+  address       String
+  city          String
+  location      String?    // For proximity matching (lat,lng)
+  owner         User?
+  inventory     Medicine[]
+  listings      Listing[]
+  ordersAsBuyer Order[]    @relation("BuyerPharmacy")
+  ordersAsSeller Order[]   @relation("SellerPharmacy")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model Medicine {
+  id            String     @id @default(cuid())
+  name          String
+  manufacturer  String
+  batchNumber   String
+  expiryDate    DateTime
+  quantity      Int
+  unit          String     // tabs, caps, bottles
+  price         Float      // Original price
+  pharmacyId    String
+  pharmacy      Pharmacy   @relation(fields: [pharmacyId], references: [id])
+  listings      Listing[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([batchNumber, pharmacyId])
+}
+
+model Listing {
+  id            String     @id @default(cuid())
+  medicineId    String
+  medicine      Medicine   @relation(fields: [medicineId], references: [id])
+  sellerId      String
+  seller        Pharmacy   @relation(fields: [sellerId], references: [id])
+  discountPrice Float
+  quantity      Int
+  status        ListingStatus @default(ACTIVE)
+  orders        Order[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+enum ListingStatus {
+  ACTIVE
+  SOLD
+  EXPIRED
+  CANCELLED
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  listingId     String
+  listing       Listing     @relation(fields: [listingId], references: [id])
+  buyerId       String
+  buyer         Pharmacy    @relation("BuyerPharmacy", fields: [buyerId], references: [id])
+  sellerId      String
+  seller        Pharmacy    @relation("SellerPharmacy", fields: [sellerId], references: [id])
+  quantity      Int
+  totalAmount   Float
+  status        OrderStatus @default(PENDING)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
