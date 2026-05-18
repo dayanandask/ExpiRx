@@ -40,6 +40,7 @@ model Pharmacy {
   listings      Listing[]
   ordersAsBuyer Order[]    @relation("BuyerPharmacy")
   ordersAsSeller Order[]   @relation("SellerPharmacy")
+  alerts        Alert[]
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
 }
@@ -104,4 +105,15 @@ enum OrderStatus {
   SHIPPED
   DELIVERED
   CANCELLED
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  pharmacyId  String
+  pharmacy    Pharmacy @relation(fields: [pharmacyId], references: [id])
+  type        String   // e.g., "EXPIRY_WARNING", "DEAD_STOCK"
+  message     String
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

@@ -67,3 +67,43 @@ export const addMedicine = async (medicineData) => {
     return { success: false, message: 'Server connection error' };
   }
 };
+
+export const getAlerts = async () => {
+  try {
+    const response = await fetch(`${API_URL}/alerts`, {
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch alerts');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching alerts:', error);
+    return [];
+  }
+};
+
+export const markAlertAsRead = async (id) => {
+  try {
+    const response = await fetch(`${API_URL}/alerts/${id}/read`, {
+      method: 'PUT',
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to mark alert as read');
+    return await response.json();
+  } catch (error) {
+    console.error('Error marking alert as read:', error);
+    return { success: false };
+  }
+};
+
+export const getDeadStock = async (simulate = false) => {
+  try {
+    const response = await fetch(`${API_URL}/inventory/dead-stock${simulate ? '?simulate=true' : ''}`, {
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch dead stock');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching dead stock:', error);
+    return { success: false, totalValueAtRisk: 0, items: [] };
+  }
+};

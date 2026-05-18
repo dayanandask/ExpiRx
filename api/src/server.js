@@ -6,7 +6,9 @@ import dotenv from 'dotenv';
 
 import authRoutes from './modules/auth/auth.routes.js';
 import inventoryRoutes from './modules/inventory/inventory.routes.js';
+import alertRoutes from './modules/alerts/alerts.routes.js';
 import { authorize } from './middleware/rbac.js';
+import { scheduleExpiryJobs } from './jobs/expiry.job.js';
 
 dotenv.config();
 
@@ -31,6 +33,7 @@ fastify.decorate('prisma', prisma);
 // Register Routes
 fastify.register(authRoutes, { prefix: '/api/auth' });
 fastify.register(inventoryRoutes, { prefix: '/api/inventory' });
+fastify.register(alertRoutes, { prefix: '/api/alerts' });
 
 // Health Check
 fastify.get('/health', async (request, reply) => {
@@ -48,6 +51,11 @@ const start = async () => {
     const port = process.env.PORT || 3000;
     await fastify.listen({ port, host: '0.0.0.0' });
     fastify.log.info(`Server listening on ${port}`);
+    
+    // Schedule background jobs
+    await scheduleExpiryJobs().catch((err) => {
+      fastify.log.error('Failed to schedule expiry jobs:', err);
+    });
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);

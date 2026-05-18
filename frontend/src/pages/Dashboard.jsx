@@ -1,11 +1,15 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import Sidebar from '../components/Sidebar';
 import BarcodeScanner from '../components/BarcodeScanner';
 import AddMedicineModal from '../components/AddMedicineModal';
-import { getInventory, addMedicine } from '../utils/medicineApi';
+import { getInventory, addMedicine, getAlerts, markAlertAsRead, getDeadStock } from '../utils/medicineApi';
 
 const Dashboard = () => {
   const [inventory, setInventory] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [deadStockData, setDeadStockData] = useState({ totalValueAtRisk: 0, items: [] });
+  const [showAlerts, setShowAlerts] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [scannedMedicine, setScannedMedicine] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -14,16 +18,25 @@ const Dashboard = () => {
     setLoading(true);
     const data = await getInventory();
     setInventory(data);
+    
+    const alertsData = await getAlerts();
+    setAlerts(alertsData);
+
+    const deadData = await getDeadStock(true); // pass true for automatic simulation so they always have data
+    setDeadStockData(deadData);
+    
     setLoading(false);
   }, []);
 
   useEffect(() => {
     let isMounted = true;
 
-    getInventory()
-      .then((data) => {
+    Promise.all([getInventory(), getAlerts(), getDeadStock(true)])
+      .then(([invData, alertsData, deadData]) => {
         if (isMounted) {
-          setInventory(data);
+          setInventory(invData);
+          setAlerts(alertsData);
+          setDeadStockData(deadData);
         }
       })
       .finally(() => {
@@ -52,6 +65,13 @@ const Dashboard = () => {
     }
   };
 
+  const handleDismissAlert = async (id) => {
+    const res = await markAlertAsRead(id);
+    if (res.success) {
+      setAlerts(prev => prev.filter(alert => alert.id !== id));
+    }
+  };
+
   // Calculations
   const stats = useMemo(() => {
     const now = new Date();
@@ -66,11 +86,45 @@ const Dashboard = () => {
     
     return [
       { label: 'Expiring in 30 days', value: `₹${expiringValue.toLocaleString()}`, trend: `↑ ${expiringSoon.length} SKUs affected`, color: 'danger' },
-      { label: 'Dead stock value', value: '₹0', trend: '0 items stagnant', color: 'warning' },
+      { label: 'Dead stock value', value: `₹${deadStockData.totalValueAtRisk.toLocaleString()}`, trend: `${deadStockData.items.length} items stagnant`, color: 'warning' },
       { label: 'Recovered this month', value: '₹0', trend: '↑ ₹0 vs last month', color: 'primary' },
       { label: 'Total SKUs', value: inventory.length.toString(), trend: `${inventory.filter(m => m.quantity < 10).length} low stock`, color: 'info' }
     ];
+  }, [inventory, deadStockData]);
+
+  // Chart Expiry Ranges (0-30, 31-60, 61-90 days)
+  const chartData = useMemo(() => {
+    const now = new Date();
+    const d30 = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const d60 = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000);
+    const d90 = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+
+    let v30 = 0;
+    let v60 = 0;
+    let v90 = 0;
+
+    inventory.forEach((m) => {
+      const exp = new Date(m.expiryDate);
+      const val = m.price * m.quantity;
+      if (exp > now && exp <= d30) {
+        v30 += val;
+      } else if (exp > d30 && exp <= d60) {
+        v60 += val;
+      } else if (exp > d60 && exp <= d90) {
+        v90 += val;
+      }
+    });
+
+    return [
+      { name: '0-30 Days', value: v30, color: '#ef4444' }, // danger Red
+      { name: '31-60 Days', value: v60, color: '#f59e0b' }, // warning Amber
+      { name: '61-90 Days', value: v90, color: '#10b981' }  // primary Emerald
+    ];
   }, [inventory]);
+
+  const totalAtRisk = useMemo(() => {
+    return chartData.reduce((sum, item) => sum + item.value, 0);
+  }, [chartData]);
 
   const urgentItems = useMemo(() => {
     const now = new Date();
@@ -103,7 +157,36 @@ const Dashboard = () => {
             <p>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
           <div className="header-actions">
-            <button className="icon-btn">🔔</button>
+            <div className="alert-wrapper" style={{ position: 'relative' }}>
+              <button className="icon-btn" onClick={() => setShowAlerts(!showAlerts)}>
+                🔔
+                {alerts.length > 0 && <span className="badge">{alerts.length}</span>}
+              </button>
+              
+              {showAlerts && (
+                <div className="alerts-dropdown card">
+                  <div className="dropdown-header">
+                    <h4>Notifications</h4>
+                    {alerts.length > 0 && <span className="alert-count">{alerts.length} new</span>}
+                  </div>
+                  <div className="dropdown-body">
+                    {alerts.length > 0 ? (
+                      alerts.map((alert) => (
+                        <div key={alert.id} className="dropdown-item">
+                          <div className="alert-content">
+                            <span className={`alert-indicator ${alert.type === 'EXPIRY_URGENT' ? 'urgent' : ''}`} />
+                            <p className="alert-text">{alert.message}</p>
+                          </div>
+                          <button className="dismiss-btn" onClick={() => handleDismissAlert(alert.id)}>✕</button>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="no-alerts">No new notifications</p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="avatar">P</div>
           </div>
         </header>
@@ -169,13 +252,55 @@ const Dashboard = () => {
             <div className="section-header">
               <h3>Expiry value — next 90 days</h3>
             </div>
-            <div className="chart-placeholder">
-              <div className="bar danger" style={{ height: '20%' }}><span className="bar-label">Next 30</span></div>
-              <div className="bar warning" style={{ height: '10%' }}><span className="bar-label">30-60</span></div>
-              <div className="bar primary" style={{ height: '5%' }}><span className="bar-label">60-90</span></div>
+            <div className="chart-container" style={{ height: '220px', width: '100%', marginTop: '1rem' }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <XAxis 
+                    dataKey="name" 
+                    stroke="rgba(255,255,255,0.4)" 
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <YAxis 
+                    stroke="rgba(255,255,255,0.4)" 
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(val) => `₹${val}`}
+                  />
+                  <Tooltip 
+                    cursor={{ fill: 'rgba(255,255,255,0.02)' }}
+                    content={({ active, payload }) => {
+                      if (active && payload && payload.length) {
+                        return (
+                          <div style={{
+                            background: '#1c1f26',
+                            border: '1px solid var(--border)',
+                            padding: '0.75rem',
+                            borderRadius: '8px',
+                            boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
+                          }}>
+                            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>{payload[0].payload.name}</p>
+                            <p style={{ margin: '4px 0 0', fontSize: '1rem', fontWeight: 600, color: payload[0].payload.color }}>
+                              ₹{payload[0].value.toLocaleString('en-IN')}
+                            </p>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={50}>
+                    {chartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-            <div className="chart-footer">
-              <p>Total at risk: <strong>₹{stats[0].value.replace('₹', '')}</strong></p>
+            <div className="chart-footer" style={{ marginTop: '1.5rem' }}>
+              <p>Total at risk: <strong>₹{totalAtRisk.toLocaleString('en-IN')}</strong></p>
             </div>
           </section>
         </div>
@@ -316,40 +441,6 @@ const Dashboard = () => {
           background: var(--border);
         }
 
-        .chart-placeholder {
-          height: 200px;
-          display: flex;
-          align-items: flex-end;
-          gap: 2rem;
-          padding: 1rem 0;
-          border-bottom: 1px solid var(--border);
-          margin-bottom: 1rem;
-        }
-
-        .bar {
-          flex: 1;
-          border-radius: 8px 8px 0 0;
-          position: relative;
-          transition: var(--transition);
-        }
-
-        .bar:hover {
-          filter: brightness(1.2);
-        }
-
-        .bar.danger { background: var(--danger); opacity: 0.8; }
-        .bar.warning { background: var(--warning); opacity: 0.8; }
-        .bar.primary { background: var(--primary); opacity: 0.8; }
-
-        .bar-label {
-          position: absolute;
-          bottom: -25px;
-          left: 50%;
-          transform: translateX(-50%);
-          font-size: 0.75rem;
-          color: var(--text-muted);
-        }
-
         .chart-footer {
           color: var(--text-muted);
           font-size: 0.875rem;
@@ -402,6 +493,131 @@ const Dashboard = () => {
           font-size: 0.875rem;
           font-weight: 600;
           cursor: pointer;
+        }
+
+        .badge {
+          position: absolute;
+          top: -4px;
+          right: -4px;
+          background: var(--danger);
+          color: white;
+          font-size: 0.65rem;
+          font-weight: 700;
+          padding: 2px 6px;
+          border-radius: 10px;
+          border: 2px solid var(--color-dark);
+        }
+
+        .alerts-dropdown {
+          position: absolute;
+          top: 55px;
+          right: 0;
+          width: 320px;
+          background: var(--color-card);
+          border: 1px solid var(--border);
+          border-radius: 12px;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+          z-index: 100;
+          padding: 0;
+          overflow: hidden;
+        }
+
+        .dropdown-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 1rem;
+          border-bottom: 1px solid var(--border);
+          background: rgba(255,255,255,0.01);
+        }
+
+        .dropdown-header h4 {
+          margin: 0;
+          font-size: 0.95rem;
+          font-weight: 600;
+        }
+
+        .alert-count {
+          font-size: 0.75rem;
+          color: var(--danger);
+          font-weight: 600;
+          background: rgba(239, 68, 68, 0.1);
+          padding: 2px 8px;
+          border-radius: 12px;
+        }
+
+        .dropdown-body {
+          max-height: 280px;
+          overflow-y: auto;
+        }
+
+        .dropdown-item {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 1rem;
+          border-bottom: 1px solid var(--border);
+          gap: 1rem;
+          transition: background 0.2s;
+        }
+
+        .dropdown-item:hover {
+          background: rgba(255,255,255,0.02);
+        }
+
+        .dropdown-item:last-child {
+          border-bottom: none;
+        }
+
+        .alert-content {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+          flex: 1;
+        }
+
+        .alert-indicator {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: var(--warning);
+          flex-shrink: 0;
+        }
+
+        .alert-indicator.urgent {
+          background: var(--danger);
+          box-shadow: 0 0 8px var(--danger);
+        }
+
+        .alert-text {
+          margin: 0;
+          font-size: 0.825rem;
+          line-height: 1.3;
+          color: var(--text-main);
+        }
+
+        .dismiss-btn {
+          background: none;
+          border: none;
+          color: var(--text-muted);
+          cursor: pointer;
+          font-size: 0.75rem;
+          padding: 4px;
+          border-radius: 4px;
+          transition: var(--transition);
+        }
+
+        .dismiss-btn:hover {
+          color: var(--danger);
+          background: rgba(239, 68, 68, 0.1);
+        }
+
+        .no-alerts {
+          padding: 2rem 1rem;
+          text-align: center;
+          color: var(--text-muted);
+          font-size: 0.875rem;
+          margin: 0;
         }
       `}</style>
     </div>
