@@ -5,7 +5,10 @@ import {
   buyMarketplaceListing, 
   getB2BOrders, 
   confirmB2BPayment, 
-  confirmB2BDelivery 
+  confirmB2BDelivery,
+  getSavedSearches,
+  saveSearchQuery,
+  deleteSavedSearch
 } from '../utils/medicineApi';
 
 const Marketplace = () => {
@@ -20,6 +23,13 @@ const Marketplace = () => {
   const [walletBalance, setWalletBalance] = useState(0.0);
   const [ordersLoading, setOrdersLoading] = useState(false);
   
+  // Saved Searches State
+  const [savedSearches, setSavedSearches] = useState([]);
+  const [savingSearch, setSavingSearch] = useState(false);
+
+  // Active Invoice State for Compliant PDF Printing
+  const [activeInvoiceOrder, setActiveInvoiceOrder] = useState(null);
+
   // Checkout Modal State
   const [selectedListing, setSelectedListing] = useState(null);
   const [buyQuantity, setBuyQuantity] = useState(1);
@@ -43,6 +53,11 @@ const Marketplace = () => {
     setLoading(false);
   };
 
+  const fetchSavedSearches = async () => {
+    const data = await getSavedSearches();
+    setSavedSearches(data || []);
+  };
+
   const fetchOrders = async () => {
     setOrdersLoading(true);
     const res = await getB2BOrders();
@@ -58,6 +73,7 @@ const Marketplace = () => {
       const delayDebounce = setTimeout(() => {
         fetchListings(searchQuery, radius);
       }, 300); // 300ms debounce
+      fetchSavedSearches();
       return () => clearTimeout(delayDebounce);
     } else {
       fetchOrders();
@@ -74,6 +90,37 @@ const Marketplace = () => {
     setSelectedListing(null);
     setBuyQuantity(1);
     setMessage('');
+  };
+
+  // Saved searches subscription handlers
+  const handleSaveSearch = async () => {
+    if (!searchQuery || searchQuery.trim().length === 0) {
+      alert('Please enter a medicine name or keyword to subscribe for stock alerts!');
+      return;
+    }
+
+    setSavingSearch(true);
+    const res = await saveSearchQuery(searchQuery);
+    setSavingSearch(false);
+
+    if (res.success) {
+      alert(`🔔 Alert Saved! \n\nWe will notify you immediately via your dashboard the second expiring stock for "${searchQuery}" is listed on the marketplace!`);
+      fetchSavedSearches();
+    } else {
+      alert(`❌ Error saving alert: ${res.message}`);
+    }
+  };
+
+  const handleDeleteSavedSearch = async (id, e) => {
+    e.stopPropagation(); // Avoid triggering search click
+    if (!window.confirm('Do you want to unsubscribe from this drug alert?')) return;
+
+    const res = await deleteSavedSearch(id);
+    if (res.success) {
+      fetchSavedSearches();
+    } else {
+      alert(`❌ Failed to delete subscription: ${res.message}`);
+    }
   };
 
   // Step 1: Initiate buy order (Generates Razorpay link/id from fastify backend)
@@ -144,12 +191,17 @@ const Marketplace = () => {
     }
   };
 
+  // Print Invoice Builder Handler
+  const handlePrintInvoice = () => {
+    window.print();
+  };
+
   return (
     <div className="layout">
       <Sidebar role="Pharmacist" />
       
       <main className="content">
-        <header className="header">
+        <header className="header no-print">
           <div className="welcome">
             <h1>B2B Secondary Marketplace</h1>
             <p>Acquire expiring stock at highly discounted rates or liquidate near-expiry inventory</p>
@@ -168,7 +220,7 @@ const Marketplace = () => {
         </header>
 
         {/* Tab Selector Buttons */}
-        <div className="tabs-container">
+        <div className="tabs-container no-print">
           <button 
             className={`tab-btn ${activeTab === 'listings' ? 'active' : ''}`}
             onClick={() => setActiveTab('listings')}
@@ -184,7 +236,7 @@ const Marketplace = () => {
         </div>
 
         {activeTab === 'listings' ? (
-          <>
+          <div className="no-print">
             <section className="search-bar card" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <span>🔍</span>
@@ -196,6 +248,15 @@ const Marketplace = () => {
                   style={{ flex: 1, border: 'none', background: 'transparent', outline: 'none', color: 'var(--text-main)' }}
                 />
               </div>
+
+              {/* WEEK 9 Save Search Alert Subscription Toggle */}
+              <button 
+                className="save-search-btn"
+                disabled={savingSearch}
+                onClick={handleSaveSearch}
+              >
+                {savingSearch ? 'Saving...' : '🔔 Get Alert on Stock Refill'}
+              </button>
               
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderLeft: '1px solid var(--border)', paddingLeft: '1.5rem' }}>
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>📍 Range:</span>
@@ -220,6 +281,31 @@ const Marketplace = () => {
                 </select>
               </div>
             </section>
+
+            {/* WEEK 9 Active Saved Search Subscriptions Pills Grid */}
+            {savedSearches.length > 0 && (
+              <div className="saved-searches-box">
+                <span className="saved-searches-title">🔔 ACTIVE STOCK MONITORS ({savedSearches.length}):</span>
+                <div className="saved-pills-row">
+                  {savedSearches.map((sub) => (
+                    <div 
+                      key={sub.id} 
+                      className="saved-pill-card"
+                      onClick={() => setSearchQuery(sub.query)}
+                    >
+                      <span className="saved-pill-icon">🔍</span>
+                      <span className="saved-pill-text">{sub.query}</span>
+                      <button 
+                        className="saved-pill-del"
+                        onClick={(e) => handleDeleteSavedSearch(sub.id, e)}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="results-info">
               <span>{listings.length} ACTIVE LISTINGS FOUND</span>
@@ -279,10 +365,10 @@ const Marketplace = () => {
                 </p>
               </div>
             )}
-          </>
+          </div>
         ) : (
           /* ORDERS AND ESCROW MONITOR TAB */
-          <div className="orders-section">
+          <div className="orders-section no-print">
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1.5rem', fontWeight: 600 }}>Active Transactions \& Escrow Tracking</h2>
             
             {ordersLoading ? (
@@ -339,6 +425,16 @@ const Marketplace = () => {
                               {confirmingOrderId === order.id ? 'Releasing...' : '📦 Confirm Receipt & Release Funds'}
                             </button>
                           )}
+
+                          {/* WEEK 9 PDF TAX INVOICE GENERATOR ACTION BUTTON */}
+                          {order.paymentStatus === 'RELEASED' && (
+                            <button 
+                              className="invoice-download-btn"
+                              onClick={() => setActiveInvoiceOrder(order)}
+                            >
+                              📄 View & Download Tax Invoice
+                            </button>
+                          )}
                           
                           {/* Seller Fee cut overview log */}
                           {!isBuyer && order.paymentStatus === 'RELEASED' && (
@@ -366,7 +462,7 @@ const Marketplace = () => {
 
       {/* Glassmorphism Purchase Modal */}
       {selectedListing && (
-        <div className="modal-overlay">
+        <div className="modal-overlay no-print">
           <div className="card modal-card">
             <h3>Fulfill Marketplace Stock Transaction</h3>
             
@@ -449,7 +545,7 @@ const Marketplace = () => {
 
       {/* RAZORPAY SECURE PAYMENT GATEWAY SIMULATION */}
       {showRazorpay && razorpayDetails && (
-        <div className="modal-overlay" style={{ zIndex: 1200 }}>
+        <div className="modal-overlay no-print" style={{ zIndex: 1200 }}>
           <div className="razorpay-container card">
             
             {/* Header Brand */}
@@ -544,6 +640,133 @@ const Marketplace = () => {
         </div>
       )}
 
+      {/* WEEK 9 PDF COMPLIANT TAX INVOICE PRINT DIALOG MODAL */}
+      {activeInvoiceOrder && (
+        <div className="modal-overlay print-invoice-overlay" style={{ zIndex: 1300 }}>
+          <div className="invoice-container card">
+            
+            {/* Action Bar (Hidden during PDF prints) */}
+            <div className="invoice-action-bar no-print">
+              <span>📄 GST Compliant Secondary Trade Invoice</span>
+              <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <button className="print-btn" onClick={handlePrintInvoice}>🖨️ Print / Save as PDF</button>
+                <button className="close-btn" onClick={() => setActiveInvoiceOrder(null)}>Close</button>
+              </div>
+            </div>
+
+            {/* Print Area */}
+            <div className="invoice-print-area">
+              
+              {/* Header */}
+              <div className="invoice-header-row">
+                <div>
+                  <h1 className="invoice-logo">MedShelf</h1>
+                  <p className="invoice-logo-sub">B2B Secondary Pharmacy Marketplace</p>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <h2 className="invoice-title">TAX INVOICE</h2>
+                  <p style={{ margin: '4px 0', fontSize: '0.85rem' }}>
+                    <strong>Invoice No:</strong> MS-2026-{activeInvoiceOrder.id.slice(0, 8).toUpperCase()}
+                  </p>
+                  <p style={{ margin: '4px 0', fontSize: '0.85rem' }}>
+                    <strong>Date:</strong> {new Date(activeInvoiceOrder.createdAt).toLocaleDateString('en-IN')}
+                  </p>
+                </div>
+              </div>
+
+              <hr className="invoice-divider" />
+
+              {/* Vendor & Buyer details */}
+              <div className="invoice-addresses-grid">
+                <div>
+                  <h4 className="addr-header">ISSUED BY (SELLER):</h4>
+                  <p className="addr-name">🏢 {activeInvoiceOrder.seller.name}</p>
+                  <p className="addr-detail">City: {activeInvoiceOrder.seller.city}</p>
+                  <p className="addr-detail"><strong>GSTIN:</strong> 29AAACM4521K1Z2 (Simulated)</p>
+                  <p className="addr-detail"><strong>Drug License:</strong> DL-29/4429/2024</p>
+                </div>
+                <div>
+                  <h4 className="addr-header">BILLED TO (BUYER):</h4>
+                  <p className="addr-name">🏢 {activeInvoiceOrder.buyer.name}</p>
+                  <p className="addr-detail">City: {activeInvoiceOrder.buyer.city}</p>
+                  <p className="addr-detail"><strong>GSTIN:</strong> 29BBBDN8104M3Z5 (Simulated)</p>
+                  <p className="addr-detail"><strong>Drug License:</strong> DL-29/8105/2025</p>
+                </div>
+              </div>
+
+              {/* Items Table */}
+              <table className="invoice-table">
+                <thead>
+                  <tr>
+                    <th>Item Description</th>
+                    <th>Batch</th>
+                    <th>HSN</th>
+                    <th>Expiry</th>
+                    <th style={{ textAlign: 'center' }}>Qty</th>
+                    <th style={{ textAlign: 'right' }}>Rate (₹)</th>
+                    <th style={{ textAlign: 'right' }}>Taxable Amt (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <strong>{activeInvoiceOrder.listing.medicine.name}</strong>
+                      <div className="invoice-med-sub">{activeInvoiceOrder.listing.medicine.manufacturer}</div>
+                    </td>
+                    <td>{activeInvoiceOrder.listing.medicine.batchNumber}</td>
+                    <td>3004 (Medicaments)</td>
+                    <td>{new Date(activeInvoiceOrder.listing.medicine.expiryDate).toLocaleDateString('en-IN', { month: '2-digit', year: 'numeric' })}</td>
+                    <td style={{ textAlign: 'center' }}>{activeInvoiceOrder.quantity}</td>
+                    <td style={{ textAlign: 'right' }}>{activeInvoiceOrder.listing.discountPrice.toFixed(2)}</td>
+                    <td style={{ textAlign: 'right' }}>{activeInvoiceOrder.totalAmount.toFixed(2)}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* Totals split block */}
+              <div className="invoice-totals-section">
+                <div style={{ width: '50%', fontSize: '0.75rem', color: '#64748b' }}>
+                  <p style={{ margin: '0 0 4px 0' }}><strong>Declaration:</strong></p>
+                  <p style={{ margin: 0, lineHeight: 1.4 }}>
+                    We declare that this invoice shows the actual price of the medicaments described and that all particulars are true and correct. Held in escrow and cleared via MedShelf Platform.
+                  </p>
+                </div>
+                <div style={{ width: '45%' }}>
+                  <div className="tot-row">
+                    <span>Taxable Subtotal:</span>
+                    <span>₹{activeInvoiceOrder.totalAmount.toFixed(2)}</span>
+                  </div>
+                  <div className="tot-row">
+                    <span>CGST (6.0%):</span>
+                    <span>₹{(activeInvoiceOrder.totalAmount * 0.06).toFixed(2)}</span>
+                  </div>
+                  <div className="tot-row">
+                    <span>SGST (6.0%):</span>
+                    <span>₹{(activeInvoiceOrder.totalAmount * 0.06).toFixed(2)}</span>
+                  </div>
+                  <div className="tot-row">
+                    <span>MedShelf Platform Fee (2%):</span>
+                    <span>₹{(activeInvoiceOrder.totalAmount * 0.02).toFixed(2)}</span>
+                  </div>
+                  <hr style={{ border: 'none', borderTop: '1px solid #e2e8f0', margin: '0.5rem 0' }} />
+                  <div className="tot-row invoice-grand-total">
+                    <strong>Grand Total:</strong>
+                    <strong>₹{activeInvoiceOrder.totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="invoice-footer">
+                <p>This is a computer-generated tax invoice verified by MedShelf Escrow Protocol. No signature required.</p>
+                <strong style={{ color: '#0f172a' }}>Thank you for trading responsibly to reduce dead stock pharmaceutical waste!</strong>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      )}
+
       <style jsx>{`
         .layout { display: flex; min-height: 100vh; }
         .content { margin-left: 280px; flex: 1; padding: 2rem 3rem; }
@@ -593,7 +816,84 @@ const Marketplace = () => {
           display: flex;
           gap: 1rem;
           padding: 1rem;
+          margin-bottom: 1rem;
+        }
+
+        .save-search-btn {
+          background: rgba(16, 185, 129, 0.08);
+          border: 1px solid var(--primary);
+          color: var(--primary);
+          padding: 0.5rem 1rem;
+          border-radius: 8px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: var(--transition);
+        }
+
+        .save-search-btn:hover {
+          background: var(--primary);
+          color: white;
+        }
+
+        .saved-searches-box {
           margin-bottom: 1.5rem;
+          padding: 0.5rem 1rem;
+          background: rgba(255,255,255,0.01);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+        }
+
+        .saved-searches-title {
+          font-size: 0.65rem;
+          color: var(--text-muted);
+          font-weight: 700;
+          letter-spacing: 0.05em;
+          display: block;
+          margin-bottom: 0.5rem;
+        }
+
+        .saved-pills-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.5rem;
+        }
+
+        .saved-pill-card {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+          background: var(--bg-dark);
+          border: 1px solid var(--border);
+          padding: 0.25rem 0.75rem;
+          border-radius: 20px;
+          cursor: pointer;
+          font-size: 0.8rem;
+          font-weight: 600;
+          transition: var(--transition);
+        }
+
+        .saved-pill-card:hover {
+          border-color: var(--primary);
+          background: rgba(16, 185, 129, 0.03);
+        }
+
+        .saved-pill-icon {
+          font-size: 0.75rem;
+        }
+
+        .saved-pill-text {
+          color: var(--text-main);
+        }
+
+        .saved-pill-del {
+          background: transparent;
+          border: none;
+          color: #ef4444;
+          font-size: 1rem;
+          cursor: pointer;
+          padding: 0;
+          margin-left: 0.25rem;
+          line-height: 1;
         }
 
         .results-info {
@@ -776,6 +1076,24 @@ const Marketplace = () => {
         .confirm-delivery-btn:hover {
           background: #059669;
           box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
+        }
+
+        .invoice-download-btn {
+          background: var(--bg-dark);
+          border: 1px solid var(--border);
+          color: var(--text-main);
+          padding: 0.5rem 1rem;
+          border-radius: 6px;
+          font-size: 0.825rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: var(--transition);
+        }
+
+        .invoice-download-btn:hover {
+          border-color: var(--primary);
+          color: var(--primary);
+          background: rgba(16, 185, 129, 0.02);
         }
 
         /* Modal Overlay CSS */
@@ -1092,6 +1410,201 @@ const Marketplace = () => {
           animation: scaleIn 0.3s ease-out forwards;
         }
 
+        /* WEEK 9 PDF COMPLIANT TAX INVOICE PRINT DIALOG MODAL CSS */
+        .print-invoice-overlay {
+          background: rgba(15, 23, 42, 0.85) !important;
+          backdrop-filter: blur(12px) !important;
+          overflow-y: auto !important;
+          display: block !important;
+          padding: 2rem 1rem !important;
+        }
+
+        .invoice-container {
+          width: 100%;
+          max-width: 800px;
+          background: #ffffff !important;
+          color: #0f172a !important;
+          margin: 0 auto;
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+          padding: 0 !important;
+          overflow: hidden;
+          border: 1px solid #e2e8f0 !important;
+          border-radius: 12px !important;
+        }
+
+        .invoice-action-bar {
+          background: #0f172a;
+          color: #ffffff;
+          padding: 1rem 2rem;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-weight: 600;
+          font-size: 0.9rem;
+          border-bottom: 1px solid #1e293b;
+        }
+
+        .invoice-action-bar .print-btn {
+          background: var(--primary);
+          border: none;
+          color: white;
+          padding: 0.5rem 1.25rem;
+          border-radius: 6px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .invoice-action-bar .print-btn:hover {
+          background: #059669;
+        }
+
+        .invoice-action-bar .close-btn {
+          background: #334155;
+          border: none;
+          color: #cbd5e1;
+          padding: 0.5rem 1rem;
+          border-radius: 6px;
+          cursor: pointer;
+        }
+
+        .invoice-action-bar .close-btn:hover {
+          background: #475569;
+        }
+
+        .invoice-print-area {
+          padding: 3rem;
+          background: #ffffff !important;
+        }
+
+        .invoice-header-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+        }
+
+        .invoice-logo {
+          color: var(--primary);
+          font-size: 2.2rem;
+          font-weight: 900;
+          margin: 0;
+          letter-spacing: -0.03em;
+        }
+
+        .invoice-logo-sub {
+          margin: 4px 0 0 0;
+          font-size: 0.8rem;
+          color: #64748b;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          font-weight: 700;
+        }
+
+        .invoice-title {
+          font-size: 1.75rem;
+          font-weight: 900;
+          color: #0f172a;
+          letter-spacing: 0.05em;
+          margin: 0 0 0.5rem 0;
+        }
+
+        .invoice-divider {
+          border: none;
+          border-top: 2px dashed #cbd5e1;
+          margin: 2rem 0;
+        }
+
+        .invoice-addresses-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 2rem;
+          margin-bottom: 2.5rem;
+        }
+
+        .addr-header {
+          font-size: 0.7rem;
+          color: #64748b;
+          font-weight: 800;
+          margin: 0 0 0.5rem 0;
+          letter-spacing: 0.05em;
+        }
+
+        .addr-name {
+          font-size: 1.05rem;
+          font-weight: 800;
+          color: #0f172a;
+          margin: 0 0 0.5rem 0;
+        }
+
+        .addr-detail {
+          font-size: 0.85rem;
+          color: #334155;
+          margin: 4px 0;
+        }
+
+        .invoice-table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 2.5rem;
+        }
+
+        .invoice-table th {
+          background: #f1f5f9;
+          color: #475569;
+          font-size: 0.75rem;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          padding: 0.75rem 1rem;
+          text-align: left;
+          border-bottom: 2px solid #cbd5e1;
+        }
+
+        .invoice-table td {
+          padding: 1rem;
+          border-bottom: 1px solid #e2e8f0;
+          font-size: 0.85rem;
+          color: #334155;
+        }
+
+        .invoice-med-sub {
+          font-size: 0.75rem;
+          color: #64748b;
+          margin-top: 2px;
+        }
+
+        .invoice-totals-section {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 3rem;
+        }
+
+        .tot-row {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.85rem;
+          color: #334155;
+          margin: 6px 0;
+        }
+
+        .invoice-grand-total {
+          font-size: 1.15rem;
+          color: #0f172a;
+          margin-top: 0.5rem;
+        }
+
+        .invoice-footer {
+          text-align: center;
+          border-top: 1px solid #e2e8f0;
+          padding-top: 1.5rem;
+          font-size: 0.75rem;
+          color: #64748b;
+        }
+
+        .invoice-footer p {
+          margin: 0 0 0.5rem 0;
+        }
+
         @keyframes spin {
           0% { transform: rotate(0deg); }
           100% { transform: rotate(360deg); }
@@ -1100,6 +1613,47 @@ const Marketplace = () => {
         @keyframes scaleIn {
           0% { transform: scale(0.7); opacity: 0; }
           100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Compliant @media print queries */
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          .layout, .layout * {
+            display: none !important;
+          }
+          .print-invoice-overlay, .print-invoice-overlay * {
+            visibility: visible;
+          }
+          .print-invoice-overlay {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            background: #ffffff !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            box-shadow: none !important;
+          }
+          .invoice-container {
+            border: none !important;
+            box-shadow: none !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          .invoice-action-bar {
+            display: none !important;
+          }
+          .invoice-print-area {
+            padding: 0 !important;
+            margin: 0 !important;
+          }
+          .no-print {
+            display: none !important;
+          }
         }
       `}</style>
     </div>

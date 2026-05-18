@@ -229,3 +229,47 @@ export const confirmB2BDelivery = async (orderId) => {
     return { success: false, message: 'Server connection error' };
   }
 };
+
+export const getSavedSearches = async () => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/saved-searches`, {
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch saved searches');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching saved searches:', error);
+    return [];
+  }
+};
+
+export const saveSearchQuery = async (query) => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/saved-searches`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ query })
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || 'Failed to save search' };
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Error saving search:', error);
+    return { success: false, message: 'Server connection error' };
+  }
+};
+
+export const deleteSavedSearch = async (id) => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/saved-searches/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders()
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || 'Failed to delete saved search' };
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Error deleting saved search:', error);
+    return { success: false, message: 'Server connection error' };
+  }
+};

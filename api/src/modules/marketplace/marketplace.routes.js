@@ -295,6 +295,37 @@ export default async function marketplaceRoutes(fastify, options) {
         }
       });
 
+      // WEEK 9 Saved Searches Matching Stock Alerts Trigger
+      try {
+        const sellerPharmacy = await prisma.pharmacy.findUnique({
+          where: { id: pharmacyId }
+        });
+
+        const activeSavedSearches = await prisma.savedSearch.findMany({
+          where: {
+            pharmacyId: { not: pharmacyId }
+          }
+        });
+
+        const matchedSavedSearches = activeSavedSearches.filter(search => {
+          const queryLower = search.query.toLowerCase().trim();
+          const medicineNameLower = medicine.name.toLowerCase().trim();
+          return medicineNameLower.includes(queryLower) || queryLower.includes(medicineNameLower);
+        });
+
+        for (const savedSearch of matchedSavedSearches) {
+          await prisma.alert.create({
+            data: {
+              pharmacyId: savedSearch.pharmacyId,
+              type: 'MATCHING_STOCK_LISTED',
+              message: `🔔 Saved Search Match! Expiring stock for "${medicine.name}" has just been listed by ${sellerPharmacy?.name || 'Partner Pharmacy'} (${data.quantity} units at a highly discounted price of ₹${data.discountPrice}). Liquidate now to save cost!`
+            }
+          });
+        }
+      } catch (alertErr) {
+        fastify.log.error('Failed to dispatch SavedSearch stock alert notification:', alertErr);
+      }
+
       return { success: true, listing };
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -578,6 +609,84 @@ export default async function marketplaceRoutes(fastify, options) {
       return { success: true, message: 'Listing cancelled successfully' };
     } catch (error) {
       return reply.status(500).send({ error: 'Failed to cancel listing' });
+    }
+  });
+
+  // GET SAVED SEARCHES FOR SUBSCRIBED ALERTS
+  fastify.get('/saved-searches', async (request, reply) => {
+    const { pharmacyId } = request.user;
+
+    try {
+      const savedSearches = await prisma.savedSearch.findMany({
+        where: { pharmacyId },
+        orderBy: { createdAt: 'desc' }
+      });
+      return savedSearches;
+    } catch (error) {
+      return reply.status(500).send({ error: 'Failed to fetch saved searches' });
+    }
+  });
+
+  // SAVE NEW DRUG SEARCH QUERY FOR ALERTS
+  fastify.post('/saved-searches', async (request, reply) => {
+    const { pharmacyId } = request.user;
+    const { query } = request.body || {};
+
+    if (!query || query.trim().length === 0) {
+      return reply.status(400).send({ error: 'Search query keyword cannot be empty' });
+    }
+
+    try {
+      // Avoid duplicate subscriptions for the exact same query
+      const existing = await prisma.savedSearch.findFirst({
+        where: {
+          pharmacyId,
+          query: {
+            equals: query.trim(),
+            mode: 'insensitive'
+          }
+        }
+      });
+
+      if (existing) {
+        return { success: true, message: 'Query already saved for alerts', savedSearch: existing };
+      }
+
+      const savedSearch = await prisma.savedSearch.create({
+        data: {
+          query: query.trim(),
+          pharmacyId
+        }
+      });
+
+      return { success: true, message: 'Search subscription saved successfully!', savedSearch };
+    } catch (error) {
+      fastify.log.error(error);
+      return reply.status(500).send({ error: 'Failed to save search subscription' });
+    }
+  });
+
+  // DELETE/UNSUBSCRIBE SAVED SEARCH
+  fastify.delete('/saved-searches/:id', async (request, reply) => {
+    const { pharmacyId } = request.user;
+    const { id } = request.params;
+
+    try {
+      const saved = await prisma.savedSearch.findUnique({
+        where: { id }
+      });
+
+      if (!saved || saved.pharmacyId !== pharmacyId) {
+        return reply.status(404).send({ error: 'Saved search subscription not found or unauthorized' });
+      }
+
+      await prisma.savedSearch.delete({
+        where: { id }
+      });
+
+      return { success: true, message: 'Unsubscribed from drug alert successfully!' };
+    } catch (error) {
+      return reply.status(500).send({ error: 'Failed to delete saved search subscription' });
     }
   });
 }
