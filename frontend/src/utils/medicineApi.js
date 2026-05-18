@@ -108,9 +108,14 @@ export const getDeadStock = async (simulate = false) => {
   }
 };
 
-export const getMarketplaceListings = async () => {
+export const getMarketplaceListings = async (search = '', radius = '') => {
   try {
-    const response = await fetch(`${API_URL}/marketplace`, {
+    const params = new URLSearchParams();
+    if (search) params.append('search', search);
+    if (radius) params.append('radius', radius);
+    const queryString = params.toString() ? `?${params.toString()}` : '';
+
+    const response = await fetch(`${API_URL}/marketplace${queryString}`, {
       headers: getHeaders()
     });
     if (!response.ok) throw new Error('Failed to fetch marketplace listings');

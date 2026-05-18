@@ -6,21 +6,26 @@ const Marketplace = () => {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [radius, setRadius] = useState('');
   const [selectedListing, setSelectedListing] = useState(null);
   const [buyQuantity, setBuyQuantity] = useState(1);
   const [transacting, setTransacting] = useState(false);
   const [message, setMessage] = useState('');
 
-  const fetchListings = async () => {
+  const fetchListings = async (search = searchQuery, radiusVal = radius) => {
     setLoading(true);
-    const data = await getMarketplaceListings();
+    const data = await getMarketplaceListings(search, radiusVal);
     setListings(data);
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchListings();
-  }, []);
+    const delayDebounce = setTimeout(() => {
+      fetchListings(searchQuery, radius);
+    }, 300); // 300ms debounce
+
+    return () => clearTimeout(delayDebounce);
+  }, [searchQuery, radius]);
 
   const handleOpenBuyModal = (listing) => {
     setSelectedListing(listing);
@@ -46,22 +51,12 @@ const Marketplace = () => {
       setMessage('🎉 Success! Stock acquired and transferred to your inventory.');
       setTimeout(() => {
         handleCloseModal();
-        fetchListings(); // Refresh listings list
+        fetchListings(searchQuery, radius); // Refresh listings list
       }, 2000);
     } else {
       setMessage(`❌ Error: ${result.message}`);
     }
   };
-
-  // Filter listings based on search
-  const filteredListings = listings.filter((item) => {
-    const query = searchQuery.toLowerCase();
-    return (
-      item.medicine.name.toLowerCase().includes(query) ||
-      item.medicine.manufacturer.toLowerCase().includes(query) ||
-      item.seller.name.toLowerCase().includes(query)
-    );
-  });
 
   return (
     <div className="layout">
@@ -78,25 +73,51 @@ const Marketplace = () => {
           </div>
         </header>
 
-        <section className="search-bar card">
-          <input 
-            type="text" 
-            placeholder="Search medicine by name, manufacturer, or pharmacy..." 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          <button className="filter-btn">📍 Nearby Partners</button>
+        <section className="search-bar card" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <span>🔍</span>
+            <input 
+              type="text" 
+              placeholder="Search medicine by name, manufacturer, or pharmacy..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{ flex: 1, border: 'none', background: 'transparent', outline: 'none', color: 'var(--text-main)' }}
+            />
+          </div>
+          
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', borderLeft: '1px solid var(--border)', paddingLeft: '1.5rem' }}>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>📍 Range:</span>
+            <select 
+              value={radius} 
+              onChange={(e) => setRadius(e.target.value)}
+              style={{
+                background: 'var(--bg-dark)',
+                border: '1px solid var(--border)',
+                color: 'var(--text-main)',
+                padding: '0.5rem 1rem',
+                borderRadius: '8px',
+                fontWeight: 600,
+                outline: 'none',
+                cursor: 'pointer'
+              }}
+            >
+              <option value="">All Partners</option>
+              <option value="5">Within 5 km</option>
+              <option value="10">Within 10 km</option>
+              <option value="25">Within 25 km</option>
+            </select>
+          </div>
         </section>
 
         <div className="results-info">
-          <span>{filteredListings.length} ACTIVE LISTINGS FOUND</span>
+          <span>{listings.length} ACTIVE LISTINGS FOUND</span>
         </div>
 
         {loading ? (
           <p className="empty-state">Loading marketplace listings...</p>
-        ) : filteredListings.length > 0 ? (
+        ) : listings.length > 0 ? (
           <section className="listings-grid">
-            {filteredListings.map((item) => {
+            {listings.map((item) => {
               const mrp = item.medicine.price;
               const price = item.discountPrice;
               const discountPercent = Math.round(((mrp - price) / mrp) * 100);
@@ -114,7 +135,10 @@ const Marketplace = () => {
                     {discountPercent >= 20 && <span className="badge-deal">🔥 HIGH DISCOUNT ({discountPercent}% Off)</span>}
                     <h3>{item.medicine.name} — <small style={{ opacity: 0.7 }}>{item.medicine.manufacturer}</small></h3>
                     <p className="pharmacy-name">
-                      🏢 {item.seller.name} <span className="city-tag">📍 {item.seller.city}</span>
+                      🏢 {item.seller.name} 
+                      <span className="city-tag">
+                        {item.distance !== null ? `📍 ${item.distance} km away` : `📍 ${item.seller.city}`}
+                      </span>
                     </p>
                     
                     <div className="listing-details">
