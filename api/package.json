@@ -1,7 +1,7 @@
 {
-  "name": "expirx-api",
+  "name": "medshelf-api",
   "version": "1.0.0",
-  "description": "ExpiRx - Medicine Expiry & Dead Stock Manager API",
+  "description": "MedShelf - Medicine Expiry & Dead Stock Manager API",
   "main": "src/server.js",
   "type": "module",
   "scripts": {

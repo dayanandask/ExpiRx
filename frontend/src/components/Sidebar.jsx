@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 const Sidebar = ({ role = 'Pharmacist' }) => {
@@ -31,7 +30,7 @@ const Sidebar = ({ role = 'Pharmacist' }) => {
       <div className="brand">
         <span className="logo-icon">💊</span>
         <div className="brand-text">
-          <h2>ExpiRx</h2>
+          <h2>MedShelf</h2>
           <p>{role} Panel</p>
         </div>
       </div>

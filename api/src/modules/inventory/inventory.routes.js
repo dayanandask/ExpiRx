@@ -37,6 +37,24 @@ export default async function inventoryRoutes(fastify, options) {
     const { pharmacyId } = request.user;
     try {
       const data = medicineSchema.parse(request.body);
+      
+      // Check for existing medicine with same batch number in this pharmacy
+      const existing = await prisma.medicine.findUnique({
+        where: {
+          batchNumber_pharmacyId: {
+            batchNumber: data.batchNumber,
+            pharmacyId
+          }
+        }
+      });
+
+      if (existing) {
+        return reply.status(409).send({ 
+          error: 'Conflict', 
+          message: `Medicine with batch number ${data.batchNumber} already exists in your inventory.` 
+        });
+      }
+
       const medicine = await prisma.medicine.create({
         data: {
           ...data,
@@ -45,7 +63,11 @@ export default async function inventoryRoutes(fastify, options) {
       });
       return medicine;
     } catch (error) {
-      return reply.status(400).send(error);
+      if (error instanceof z.ZodError) {
+        return reply.status(400).send({ error: 'Bad Request', details: error.errors });
+      }
+      console.error('Error adding medicine:', error);
+      return reply.status(500).send({ error: 'Internal Server Error' });
     }
   });
 

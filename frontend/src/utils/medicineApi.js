@@ -23,3 +23,47 @@ export const fetchMedicineByBarcode = async (barcode) => {
     return { success: false, message: 'API Error' };
   }
 };
+
+const API_URL = 'http://localhost:3000/api'; // Update if your backend runs on a different port
+
+const getHeaders = () => {
+  const token = localStorage.getItem('token');
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': token ? `Bearer ${token}` : ''
+  };
+};
+
+export const getInventory = async () => {
+  try {
+    const response = await fetch(`${API_URL}/inventory`, {
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch inventory');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching inventory:', error);
+    return [];
+  }
+};
+
+export const addMedicine = async (medicineData) => {
+  try {
+    const response = await fetch(`${API_URL}/inventory`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(medicineData)
+    });
+    
+    const result = await response.json();
+    
+    if (!response.ok) {
+      return { success: false, message: result.message || 'Failed to add medicine' };
+    }
+    
+    return { success: true, data: result };
+  } catch (error) {
+    console.error('Error adding medicine:', error);
+    return { success: false, message: 'Server connection error' };
+  }
+};

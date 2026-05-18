@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Html5QrcodeScanner } from 'html5-qrcode';
 import { fetchMedicineByBarcode } from '../utils/medicineApi';
 
@@ -20,17 +20,17 @@ const BarcodeScanner = ({ onMedicineFound }) => {
         } else {
           onMedicineFound({ name: 'Unknown', manufacturer: 'Unknown', barcode: decodedText });
         }
-        scanner.clear();
+        scanner.clear().catch(err => console.error(err));
       },
-      (err) => {
-        // console.error(err);
+      () => {
+        setError('Point the camera at a barcode to scan.');
       }
     );
 
     return () => {
       scanner.clear().catch(error => console.error("Failed to clear scanner", error));
     };
-  }, [onScanSuccess]);
+  }, [onMedicineFound]);
 
   return (
     <div className="scanner-container">

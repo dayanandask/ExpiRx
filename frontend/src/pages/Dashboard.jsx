@@ -1,20 +1,96 @@
-import React from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import Sidebar from '../components/Sidebar';
+import BarcodeScanner from '../components/BarcodeScanner';
+import AddMedicineModal from '../components/AddMedicineModal';
+import { getInventory, addMedicine } from '../utils/medicineApi';
 
 const Dashboard = () => {
-  const stats = [
-    { label: 'Expiring in 30 days', value: '₹38,400', trend: '↑ 12 SKUs affected', color: 'danger' },
-    { label: 'Dead stock value', value: '₹12,200', trend: '↑ 8 items stagnant', color: 'warning' },
-    { label: 'Recovered this month', value: '₹9,800', trend: '↑ ₹2,100 vs last month', color: 'primary' },
-    { label: 'Total SKUs', value: '1,240', trend: '42 low stock', color: 'info' }
-  ];
+  const [inventory, setInventory] = useState([]);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scannedMedicine, setScannedMedicine] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const urgentItems = [
-    { name: 'Augmentin 625mg', qty: 40, expiry: '5 days', action: 'List' },
-    { name: 'Cetrizine 10mg', qty: 200, expiry: '6 days', action: 'Donate' },
-    { name: 'Pantop D', qty: 60, expiry: '11 days', action: 'List' },
-    { name: 'Omez 20mg', qty: 100, expiry: '14 days', action: 'List' }
-  ];
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    const data = await getInventory();
+    setInventory(data);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    getInventory()
+      .then((data) => {
+        if (isMounted) {
+          setInventory(data);
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handleMedicineFound = (medicine) => {
+    setScannedMedicine(medicine);
+    setIsScanning(false);
+  };
+
+  const handleConfirmAdd = async (formData) => {
+    const result = await addMedicine(formData);
+    if (result.success) {
+      setScannedMedicine(null);
+      fetchData(); // Refresh list
+    } else {
+      alert(result.message);
+    }
+  };
+
+  // Calculations
+  const stats = useMemo(() => {
+    const now = new Date();
+    const thirtyDaysLater = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    
+    const expiringSoon = inventory.filter(m => {
+      const exp = new Date(m.expiryDate);
+      return exp > now && exp <= thirtyDaysLater;
+    });
+
+    const expiringValue = expiringSoon.reduce((sum, m) => sum + (m.price * m.quantity), 0);
+    
+    return [
+      { label: 'Expiring in 30 days', value: `₹${expiringValue.toLocaleString()}`, trend: `↑ ${expiringSoon.length} SKUs affected`, color: 'danger' },
+      { label: 'Dead stock value', value: '₹0', trend: '0 items stagnant', color: 'warning' },
+      { label: 'Recovered this month', value: '₹0', trend: '↑ ₹0 vs last month', color: 'primary' },
+      { label: 'Total SKUs', value: inventory.length.toString(), trend: `${inventory.filter(m => m.quantity < 10).length} low stock`, color: 'info' }
+    ];
+  }, [inventory]);
+
+  const urgentItems = useMemo(() => {
+    const now = new Date();
+    const sevenDaysLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    
+    return inventory
+      .filter(m => {
+        const exp = new Date(m.expiryDate);
+        return exp > now && exp <= sevenDaysLater;
+      })
+      .map(m => {
+        const days = Math.ceil((new Date(m.expiryDate) - now) / (1000 * 60 * 60 * 24));
+        return {
+          name: m.name,
+          qty: m.quantity,
+          expiry: `${days} days`,
+          action: 'List'
+        };
+      });
+  }, [inventory]);
 
   return (
     <div className="layout">
@@ -23,12 +99,12 @@ const Dashboard = () => {
       <main className="content">
         <header className="header">
           <div className="welcome">
-            <h1>Good morning, Ravi</h1>
-            <p>Monday, 11 May 2026</p>
+            <h1>Good morning, Pharmacist</h1>
+            <p>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
           <div className="header-actions">
             <button className="icon-btn">🔔</button>
-            <div className="avatar">RS</div>
+            <div className="avatar">P</div>
           </div>
         </header>
 
@@ -45,12 +121,28 @@ const Dashboard = () => {
         <section className="card scan-section">
           <div className="section-header">
             <h3>Scan & add stock</h3>
+            {isScanning && <button className="text-btn" onClick={() => setIsScanning(false)}>Cancel</button>}
           </div>
-          <div className="scan-area">
-            <div className="scan-icon">📷</div>
-            <p>Point camera at barcode or manually enter batch number to add stock with expiry date</p>
-          </div>
+          
+          {loading ? (
+            <p className="empty-state">Loading inventory...</p>
+          ) : isScanning ? (
+            <BarcodeScanner onMedicineFound={handleMedicineFound} />
+          ) : (
+            <div className="scan-area" onClick={() => setIsScanning(true)}>
+              <div className="scan-icon">📷</div>
+              <p>Point camera at barcode or manually enter batch number to add stock with expiry date</p>
+            </div>
+          )}
         </section>
+
+        {scannedMedicine && (
+          <AddMedicineModal 
+            medicine={scannedMedicine} 
+            onConfirm={handleConfirmAdd} 
+            onCancel={() => setScannedMedicine(null)} 
+          />
+        )}
 
         <div className="dashboard-grid">
           <section className="card urgent-list">
@@ -59,7 +151,7 @@ const Dashboard = () => {
               <button className="text-btn">View all</button>
             </div>
             <div className="item-list">
-              {urgentItems.map((item, i) => (
+              {urgentItems.length > 0 ? urgentItems.map((item, i) => (
                 <div key={i} className="urgent-item">
                   <div className="item-info">
                     <span className="item-name">{item.name} × {item.qty}</span>
@@ -67,7 +159,9 @@ const Dashboard = () => {
                   <span className="expiry-badge">{item.expiry}</span>
                   <button className="action-btn">{item.action}</button>
                 </div>
-              ))}
+              )) : (
+                <p className="empty-state">No urgent expiries. Great job!</p>
+              )}
             </div>
           </section>
 
@@ -76,12 +170,12 @@ const Dashboard = () => {
               <h3>Expiry value — next 90 days</h3>
             </div>
             <div className="chart-placeholder">
-              <div className="bar danger" style={{ height: '80%' }}><span className="bar-label">Jun</span></div>
-              <div className="bar warning" style={{ height: '60%' }}><span className="bar-label">Jul</span></div>
-              <div className="bar primary" style={{ height: '40%' }}><span className="bar-label">Aug</span></div>
+              <div className="bar danger" style={{ height: '20%' }}><span className="bar-label">Next 30</span></div>
+              <div className="bar warning" style={{ height: '10%' }}><span className="bar-label">30-60</span></div>
+              <div className="bar primary" style={{ height: '5%' }}><span className="bar-label">60-90</span></div>
             </div>
             <div className="chart-footer">
-              <p>Total at risk: <strong>₹64,800</strong></p>
+              <p>Total at risk: <strong>₹{stats[0].value.replace('₹', '')}</strong></p>
             </div>
           </section>
         </div>
@@ -131,6 +225,7 @@ const Dashboard = () => {
           display: flex;
           align-items: center;
           justify-content: center;
+          cursor: pointer;
         }
 
         .stats-grid {
@@ -214,6 +309,7 @@ const Dashboard = () => {
           border-radius: 8px;
           font-size: 0.875rem;
           font-weight: 500;
+          cursor: pointer;
         }
 
         .action-btn:hover {
@@ -258,6 +354,7 @@ const Dashboard = () => {
           color: var(--text-muted);
           font-size: 0.875rem;
         }
+        
         .scan-section {
           margin-bottom: 2rem;
           background: linear-gradient(135deg, var(--bg-card), rgba(16, 185, 129, 0.05));
@@ -287,6 +384,24 @@ const Dashboard = () => {
         .scan-area p {
           color: var(--text-muted);
           font-size: 1.1rem;
+        }
+
+        .empty-state {
+          text-align: center;
+          padding: 2rem;
+          color: var(--text-muted);
+          background: rgba(255,255,255,0.01);
+          border-radius: 12px;
+          border: 1px dashed var(--border);
+        }
+
+        .text-btn {
+          background: none;
+          border: none;
+          color: var(--primary);
+          font-size: 0.875rem;
+          font-weight: 600;
+          cursor: pointer;
         }
       `}</style>
     </div>
