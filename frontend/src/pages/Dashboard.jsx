@@ -5,6 +5,8 @@ import BarcodeScanner from '../components/BarcodeScanner';
 import AddMedicineModal from '../components/AddMedicineModal';
 import { getInventory, addMedicine, getAlerts, markAlertAsRead, getDeadStock } from '../utils/medicineApi';
 
+import { createMarketplaceListing } from '../utils/medicineApi';
+
 const Dashboard = () => {
   const [inventory, setInventory] = useState([]);
   const [alerts, setAlerts] = useState([]);
@@ -13,6 +15,13 @@ const Dashboard = () => {
   const [isScanning, setIsScanning] = useState(false);
   const [scannedMedicine, setScannedMedicine] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  // Marketplace Listing States
+  const [listMedicine, setListMedicine] = useState(null);
+  const [listDiscountPrice, setListDiscountPrice] = useState(0);
+  const [listQuantity, setListQuantity] = useState(1);
+  const [listMessage, setListMessage] = useState('');
+  const [listingInProgress, setListingInProgress] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -69,6 +78,37 @@ const Dashboard = () => {
     const res = await markAlertAsRead(id);
     if (res.success) {
       setAlerts(prev => prev.filter(alert => alert.id !== id));
+    }
+  };
+
+  const handleOpenListModal = (item) => {
+    setListMedicine(item);
+    setListDiscountPrice(Math.round(item.price * 0.7)); // Default 30% discount
+    setListQuantity(item.qty);
+    setListMessage('');
+  };
+
+  const handleCreateListing = async () => {
+    if (!listMedicine) return;
+
+    setListingInProgress(true);
+    setListMessage('');
+
+    const res = await createMarketplaceListing({
+      medicineId: listMedicine.id,
+      discountPrice: parseFloat(listDiscountPrice),
+      quantity: parseInt(listQuantity)
+    });
+
+    setListingInProgress(false);
+    if (res.success) {
+      setListMessage('🎉 Success! Stock listed on secondary marketplace.');
+      setTimeout(() => {
+        setListMedicine(null);
+        fetchData(); // refresh list
+      }, 2000);
+    } else {
+      setListMessage(`❌ Error: ${res.message}`);
     }
   };
 
@@ -138,8 +178,10 @@ const Dashboard = () => {
       .map(m => {
         const days = Math.ceil((new Date(m.expiryDate) - now) / (1000 * 60 * 60 * 24));
         return {
+          id: m.id,
           name: m.name,
           qty: m.quantity,
+          price: m.price,
           expiry: `${days} days`,
           action: 'List'
         };
@@ -240,7 +282,7 @@ const Dashboard = () => {
                     <span className="item-name">{item.name} × {item.qty}</span>
                   </div>
                   <span className="expiry-badge">{item.expiry}</span>
-                  <button className="action-btn">{item.action}</button>
+                  <button className="action-btn" onClick={() => handleOpenListModal(item)}>{item.action}</button>
                 </div>
               )) : (
                 <p className="empty-state">No urgent expiries. Great job!</p>
@@ -305,6 +347,129 @@ const Dashboard = () => {
           </section>
         </div>
       </main>
+
+      {/* Marketplace Listing Modal */}
+      {listMedicine && (
+        <div className="modal-overlay" style={{
+          position: 'fixed',
+          top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(0,0,0,0.7)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 1000,
+          padding: '1rem'
+        }}>
+          <div className="card modal-card" style={{
+            width: '100%',
+            maxWidth: '450px',
+            padding: '2rem',
+            border: '1px solid var(--border)',
+            background: 'var(--color-card)',
+            boxShadow: '0 20px 40px rgba(0,0,0,0.6)'
+          }}>
+            <h3 style={{ margin: '0 0 1.5rem', fontSize: '1.25rem' }}>List Stock on B2B Marketplace</h3>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div>
+                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>Medicine name</p>
+                <p style={{ margin: '2px 0 0', fontWeight: 600, fontSize: '1.1rem' }}>{listMedicine.name}</p>
+              </div>
+
+              <div>
+                <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>Original Retail Price</p>
+                <p style={{ margin: '2px 0 0', fontWeight: 500 }}>₹{listMedicine.price}</p>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
+                  Marketplace Offer Price (per unit):
+                </label>
+                <input 
+                  type="number"
+                  value={listDiscountPrice}
+                  onChange={(e) => setListDiscountPrice(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '0.65rem',
+                    background: 'var(--bg-dark)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--text-main)',
+                    borderRadius: '6px'
+                  }}
+                />
+                <small style={{ color: 'var(--primary)', marginTop: '4px', display: 'block' }}>
+                  Recommended 30% discount: ₹{Math.round(listMedicine.price * 0.7)}
+                </small>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
+                  Quantity to List:
+                </label>
+                <input 
+                  type="number"
+                  value={listQuantity}
+                  onChange={(e) => setListQuantity(Math.min(listMedicine.qty, Math.max(1, parseInt(e.target.value) || 1)))}
+                  max={listMedicine.qty}
+                  min={1}
+                  style={{
+                    width: '100%',
+                    padding: '0.65rem',
+                    background: 'var(--bg-dark)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--text-main)',
+                    borderRadius: '6px'
+                  }}
+                />
+                <small style={{ color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
+                  Max Available: {listMedicine.qty} units
+                </small>
+              </div>
+
+              {listMessage && (
+                <p style={{
+                  margin: 0,
+                  fontSize: '0.85rem',
+                  fontWeight: 500,
+                  textAlign: 'center'
+                }}>{listMessage}</p>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '2rem' }}>
+              <button 
+                onClick={() => setListMedicine(null)} 
+                disabled={listingInProgress}
+                style={{
+                  background: 'transparent',
+                  border: '1px solid var(--border)',
+                  color: 'var(--text-muted)',
+                  padding: '0.65rem 1.25rem',
+                  borderRadius: '8px',
+                  cursor: 'pointer'
+                }}
+              >Cancel</button>
+              <button 
+                onClick={handleCreateListing}
+                disabled={listingInProgress || !listDiscountPrice || !listQuantity}
+                style={{
+                  background: 'var(--primary)',
+                  border: 'none',
+                  color: 'white',
+                  padding: '0.65rem 1.5rem',
+                  borderRadius: '8px',
+                  fontWeight: 600,
+                  cursor: 'pointer'
+                }}
+              >
+                {listingInProgress ? 'Listing...' : 'Confirm Listing'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style jsx>{`
         .layout {

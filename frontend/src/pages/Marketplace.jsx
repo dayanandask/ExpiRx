@@ -1,45 +1,67 @@
+import { useState, useEffect } from 'react';
 import Sidebar from '../components/Sidebar';
+import { getMarketplaceListings, buyMarketplaceListing } from '../utils/medicineApi';
 
 const Marketplace = () => {
-  const listings = [
-    {
-      name: 'Augmentin 625mg',
-      mfg: 'GSK',
-      pharmacy: 'MedPlus Koramangala',
-      distance: '2.1 km',
-      qty: 40,
-      minOrder: 10,
-      expiry: '18 Jun 2026',
-      price: 94,
-      mrp: 120,
-      discount: '22%',
-      tag: 'Best deal'
-    },
-    {
-      name: 'Augmentin 625mg',
-      mfg: 'GSK',
-      pharmacy: 'Apollo Pharmacy, Indiranagar',
-      distance: '4.3 km',
-      qty: 80,
-      minOrder: 5,
-      expiry: '2 Sep 2026',
-      price: 110,
-      mrp: 120,
-      discount: '8%'
-    },
-    {
-      name: 'Augmentin 625mg',
-      mfg: 'Cipla generic',
-      pharmacy: 'Wellness Pharmacy, HSR Layout',
-      distance: '3.8 km',
-      qty: 200,
-      minOrder: 1,
-      expiry: '15 Nov 2026',
-      price: 118,
-      mrp: 120,
-      discount: '2%'
+  const [listings, setListings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedListing, setSelectedListing] = useState(null);
+  const [buyQuantity, setBuyQuantity] = useState(1);
+  const [transacting, setTransacting] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const fetchListings = async () => {
+    setLoading(true);
+    const data = await getMarketplaceListings();
+    setListings(data);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchListings();
+  }, []);
+
+  const handleOpenBuyModal = (listing) => {
+    setSelectedListing(listing);
+    setBuyQuantity(listing.quantity); // Default to full amount for convenience
+    setMessage('');
+  };
+
+  const handleCloseModal = () => {
+    setSelectedListing(null);
+    setBuyQuantity(1);
+  };
+
+  const handleConfirmBuy = async () => {
+    if (!selectedListing) return;
+    
+    setTransacting(true);
+    setMessage('');
+    
+    const result = await buyMarketplaceListing(selectedListing.id, buyQuantity);
+    setTransacting(false);
+    
+    if (result.success) {
+      setMessage('🎉 Success! Stock acquired and transferred to your inventory.');
+      setTimeout(() => {
+        handleCloseModal();
+        fetchListings(); // Refresh listings list
+      }, 2000);
+    } else {
+      setMessage(`❌ Error: ${result.message}`);
     }
-  ];
+  };
+
+  // Filter listings based on search
+  const filteredListings = listings.filter((item) => {
+    const query = searchQuery.toLowerCase();
+    return (
+      item.medicine.name.toLowerCase().includes(query) ||
+      item.medicine.manufacturer.toLowerCase().includes(query) ||
+      item.seller.name.toLowerCase().includes(query)
+    );
+  });
 
   return (
     <div className="layout">
@@ -48,55 +70,165 @@ const Marketplace = () => {
       <main className="content">
         <header className="header">
           <div className="welcome">
-            <h1>Marketplace</h1>
-            <p>Bengaluru, 5km radius</p>
+            <h1>B2B Secondary Marketplace</h1>
+            <p>Acquire expiring stock at highly discounted rates to recover capital and fulfill demand</p>
           </div>
           <div className="header-actions">
-            <div className="avatar">CC</div>
+            <div className="avatar">P</div>
           </div>
         </header>
 
         <section className="search-bar card">
-          <input type="text" placeholder="Search medicine (e.g. Augmentin 625)" defaultValue="Augmentin 625" />
-          <button className="filter-btn">📍 Within 5 km</button>
-          <button className="filter-btn">🔍 Filters</button>
+          <input 
+            type="text" 
+            placeholder="Search medicine by name, manufacturer, or pharmacy..." 
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <button className="filter-btn">📍 Nearby Partners</button>
         </section>
 
         <div className="results-info">
-          <span>{listings.length} LISTINGS FOUND — SORTED BY PRICE</span>
+          <span>{filteredListings.length} ACTIVE LISTINGS FOUND</span>
         </div>
 
-        <section className="listings-grid">
-          {listings.map((item, i) => (
-            <div key={i} className="card listing-card">
-              <div className="listing-main">
-                {item.tag && <span className="badge-deal">{item.tag}</span>}
-                <h3>{item.name} — {item.mfg}</h3>
-                <p className="pharmacy-name">{item.pharmacy} · {item.distance}</p>
-                
-                <div className="listing-details">
-                  <div className="detail">
-                    <span>Qty available:</span> <strong>{item.qty} strips</strong>
+        {loading ? (
+          <p className="empty-state">Loading marketplace listings...</p>
+        ) : filteredListings.length > 0 ? (
+          <section className="listings-grid">
+            {filteredListings.map((item) => {
+              const mrp = item.medicine.price;
+              const price = item.discountPrice;
+              const discountPercent = Math.round(((mrp - price) / mrp) * 100);
+
+              // Calculate date formatting
+              const expiryDateFormatted = new Date(item.medicine.expiryDate).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+              });
+
+              return (
+                <div key={item.id} className="card listing-card">
+                  <div className="listing-main">
+                    {discountPercent >= 20 && <span className="badge-deal">🔥 HIGH DISCOUNT ({discountPercent}% Off)</span>}
+                    <h3>{item.medicine.name} — <small style={{ opacity: 0.7 }}>{item.medicine.manufacturer}</small></h3>
+                    <p className="pharmacy-name">
+                      🏢 {item.seller.name} <span className="city-tag">📍 {item.seller.city}</span>
+                    </p>
+                    
+                    <div className="listing-details">
+                      <div className="detail">
+                        <span>Quantity available:</span> <strong>{item.quantity} {item.medicine.unit}</strong>
+                      </div>
+                      <div className="expiry-tag">Exp: {expiryDateFormatted}</div>
+                    </div>
                   </div>
-                  <div className="detail">
-                    <span>Min order:</span> <strong>{item.minOrder}</strong>
+
+                  <div className="listing-price">
+                    <div className="price-info">
+                      <span className="current-price">₹{price}<small>/{item.medicine.unit}</small></span>
+                      <span className="mrp">MRP ₹{mrp}</span>
+                      <span className="save-tag">Save {discountPercent}%</span>
+                    </div>
+                    <button className="buy-btn" onClick={() => handleOpenBuyModal(item)}>Liquidate now</button>
                   </div>
-                  <div className="expiry-tag">Exp: {item.expiry}</div>
+                </div>
+              );
+            })}
+          </section>
+        ) : (
+          <div className="empty-state">
+            <p>No active marketplace listings match your query.</p>
+            <p style={{ fontSize: '0.85rem', marginTop: '0.5rem', opacity: 0.6 }}>
+              Add a listing from another pharmacy account or list your own stock to populate the marketplace.
+            </p>
+          </div>
+        )}
+      </main>
+
+      {/* Glassmorphism Purchase Modal */}
+      {selectedListing && (
+        <div className="modal-overlay">
+          <div className="card modal-card">
+            <h3>Fulfill Marketplace Stock Transaction</h3>
+            
+            <div className="modal-body">
+              <p className="modal-drug-title">
+                <strong>{selectedListing.medicine.name}</strong> — {selectedListing.medicine.manufacturer}
+              </p>
+              
+              <div className="modal-details-grid">
+                <div className="modal-detail-row">
+                  <span>Seller Pharmacy:</span>
+                  <strong>{selectedListing.seller.name} ({selectedListing.seller.city})</strong>
+                </div>
+                <div className="modal-detail-row">
+                  <span>Expiry Date:</span>
+                  <strong className="text-warning">
+                    {new Date(selectedListing.medicine.expiryDate).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric'
+                    })}
+                  </strong>
+                </div>
+                <div className="modal-detail-row">
+                  <span>Original MRP:</span>
+                  <span style={{ textDecoration: 'line-through' }}>₹{selectedListing.medicine.price}</span>
+                </div>
+                <div className="modal-detail-row">
+                  <span>Marketplace Offer Price:</span>
+                  <strong className="text-primary">₹{selectedListing.discountPrice}</strong>
                 </div>
               </div>
 
-              <div className="listing-price">
-                <div className="price-info">
-                  <span className="current-price">₹{item.price}<small>/strip</small></span>
-                  <span className="mrp">MRP ₹{item.mrp}</span>
-                  <span className="save-tag">Save {item.discount}</span>
+              <div className="quantity-selector">
+                <label>Select Purchase Quantity:</label>
+                <div className="qty-control">
+                  <button 
+                    onClick={() => setBuyQuantity(prev => Math.max(1, prev - 1))}
+                    disabled={buyQuantity <= 1 || transacting}
+                  >-</button>
+                  <input 
+                    type="number" 
+                    value={buyQuantity} 
+                    onChange={(e) => setBuyQuantity(Math.min(selectedListing.quantity, Math.max(1, parseInt(e.target.value) || 1)))}
+                    max={selectedListing.quantity}
+                    min={1}
+                    disabled={transacting}
+                  />
+                  <button 
+                    onClick={() => setBuyQuantity(prev => Math.min(selectedListing.quantity, prev + 1))}
+                    disabled={buyQuantity >= selectedListing.quantity || transacting}
+                  >+</button>
                 </div>
-                <button className="buy-btn">Buy now</button>
+                <small className="qty-avail">Available: {selectedListing.quantity} {selectedListing.medicine.unit}</small>
               </div>
+
+              <div className="financial-summary">
+                <div className="summary-row">
+                  <span>Total Settlement Price:</span>
+                  <strong className="total-cost">₹{(selectedListing.discountPrice * buyQuantity).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                </div>
+                <div className="summary-row savings">
+                  <span>Total Capital Saved:</span>
+                  <strong>₹{((selectedListing.medicine.price - selectedListing.discountPrice) * buyQuantity).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                </div>
+              </div>
+
+              {message && <p className="modal-message">{message}</p>}
             </div>
-          ))}
-        </section>
-      </main>
+
+            <div className="modal-actions">
+              <button className="cancel-btn" onClick={handleCloseModal} disabled={transacting}>Cancel</button>
+              <button className="confirm-btn" onClick={handleConfirmBuy} disabled={transacting}>
+                {transacting ? 'Processing...' : 'Confirm Acquisition'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style jsx>{`
         .layout { display: flex; min-height: 100vh; }
@@ -107,10 +239,10 @@ const Marketplace = () => {
           display: flex;
           gap: 1rem;
           padding: 1rem;
-          margin-bottom: 1rem;
+          margin-bottom: 1.5rem;
         }
 
-        .search-bar input { flex: 1; border: none; background: transparent; font-size: 1.1rem; }
+        .search-bar input { flex: 1; border: none; background: transparent; font-size: 1.05rem; outline: none; color: var(--text-main); }
         .filter-btn {
           background: var(--bg-dark);
           border: 1px solid var(--border);
@@ -120,6 +252,7 @@ const Marketplace = () => {
           display: flex;
           align-items: center;
           gap: 0.5rem;
+          font-weight: 500;
         }
 
         .results-info {
@@ -127,6 +260,7 @@ const Marketplace = () => {
           color: var(--text-muted);
           margin-bottom: 1rem;
           letter-spacing: 0.05em;
+          font-weight: 600;
         }
 
         .listings-grid {
@@ -137,30 +271,43 @@ const Marketplace = () => {
 
         .listing-card {
           display: grid;
-          grid-template-columns: 1fr 200px;
+          grid-template-columns: 1fr 240px;
           gap: 2rem;
           transition: var(--transition);
         }
 
         .listing-card:hover {
-          border-color: var(--info);
+          border-color: var(--primary);
           transform: translateX(4px);
         }
 
         .badge-deal {
-          background: rgba(59, 130, 246, 0.1);
-          color: var(--info);
+          background: rgba(16, 185, 129, 0.1);
+          color: var(--primary);
           padding: 0.25rem 0.75rem;
           border-radius: 4px;
-          font-size: 0.75rem;
-          font-weight: 600;
+          font-size: 0.7rem;
+          font-weight: 700;
           display: inline-block;
-          margin-bottom: 0.5rem;
+          margin-bottom: 0.75rem;
         }
 
         .pharmacy-name {
-          color: var(--text-muted);
+          color: var(--text-main);
           margin-bottom: 1rem;
+          font-size: 0.9rem;
+          font-weight: 500;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .city-tag {
+          font-size: 0.8rem;
+          color: var(--text-muted);
+          background: rgba(255,255,255,0.03);
+          padding: 2px 8px;
+          border-radius: 4px;
         }
 
         .listing-details {
@@ -172,12 +319,13 @@ const Marketplace = () => {
         .detail span { color: var(--text-muted); font-size: 0.875rem; }
         
         .expiry-tag {
-          background: var(--bg-dark);
+          background: rgba(245, 158, 11, 0.1);
           padding: 0.25rem 0.75rem;
-          border-radius: 4px;
-          font-size: 0.875rem;
+          border-radius: 20px;
+          font-size: 0.8rem;
           color: var(--warning);
-          border: 1px solid var(--warning);
+          border: 1px solid rgba(245, 158, 11, 0.2);
+          font-weight: 600;
         }
 
         .listing-price {
@@ -190,7 +338,7 @@ const Marketplace = () => {
         }
 
         .price-info { text-align: right; }
-        .current-price { display: block; font-size: 1.5rem; font-weight: 700; }
+        .current-price { display: block; font-size: 1.6rem; font-weight: 700; color: var(--primary); }
         .current-price small { font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
         .mrp { display: block; font-size: 0.875rem; color: var(--text-muted); text-decoration: line-through; }
         .save-tag { font-size: 0.875rem; color: var(--primary); font-weight: 600; }
@@ -203,12 +351,204 @@ const Marketplace = () => {
           padding: 0.75rem;
           border-radius: 8px;
           font-weight: 600;
+          cursor: pointer;
+          transition: var(--transition);
         }
 
         .buy-btn:hover {
           background: var(--primary);
           border-color: var(--primary);
           color: white;
+          box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+
+        .empty-state {
+          text-align: center;
+          padding: 4rem 2rem;
+          color: var(--text-muted);
+          background: rgba(255,255,255,0.01);
+          border-radius: 12px;
+          border: 1px dashed var(--border);
+        }
+
+        /* Modal CSS styling */
+        .modal-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0,0,0,0.7);
+          backdrop-filter: blur(8px);
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          z-index: 1000;
+          padding: 1rem;
+        }
+
+        .modal-card {
+          width: 100%;
+          max-width: 500px;
+          padding: 2rem;
+          border: 1px solid var(--border);
+          background: var(--color-card);
+          box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+
+        .modal-card h3 {
+          margin: 0 0 1.5rem;
+          font-size: 1.25rem;
+          font-weight: 600;
+        }
+
+        .modal-body {
+          display: flex;
+          flex-direction: column;
+          gap: 1.25rem;
+        }
+
+        .modal-drug-title {
+          font-size: 1.1rem;
+          border-bottom: 1px solid var(--border);
+          padding-bottom: 0.75rem;
+          margin: 0;
+        }
+
+        .modal-details-grid {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+          font-size: 0.875rem;
+        }
+
+        .modal-detail-row {
+          display: flex;
+          justify-content: space-between;
+          color: var(--text-muted);
+        }
+
+        .modal-detail-row strong {
+          color: var(--text-main);
+        }
+
+        .text-warning { color: var(--warning) !important; }
+        .text-primary { color: var(--primary) !important; }
+
+        .quantity-selector {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+          background: rgba(255,255,255,0.01);
+          padding: 1rem;
+          border-radius: 8px;
+          border: 1px solid var(--border);
+        }
+
+        .quantity-selector label {
+          font-size: 0.825rem;
+          color: var(--text-muted);
+        }
+
+        .qty-control {
+          display: flex;
+          align-items: center;
+          gap: 0.75rem;
+        }
+
+        .qty-control button {
+          width: 32px;
+          height: 32px;
+          background: var(--bg-dark);
+          border: 1px solid var(--border);
+          color: var(--text-main);
+          border-radius: 4px;
+          cursor: pointer;
+          font-weight: bold;
+        }
+
+        .qty-control button:disabled {
+          opacity: 0.3;
+          cursor: not-allowed;
+        }
+
+        .qty-control input {
+          width: 80px;
+          height: 32px;
+          background: var(--bg-dark);
+          border: 1px solid var(--border);
+          color: var(--text-main);
+          text-align: center;
+          border-radius: 4px;
+          font-size: 0.95rem;
+        }
+
+        .qty-avail {
+          font-size: 0.75rem;
+          color: var(--text-muted);
+        }
+
+        .financial-summary {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+          background: rgba(16, 185, 129, 0.05);
+          padding: 1rem;
+          border-radius: 8px;
+          border: 1px solid rgba(16, 185, 129, 0.1);
+        }
+
+        .summary-row {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.9rem;
+        }
+
+        .total-cost {
+          font-size: 1.2rem;
+          color: var(--primary);
+        }
+
+        .savings strong {
+          color: var(--primary);
+        }
+
+        .modal-message {
+          margin: 0;
+          font-size: 0.85rem;
+          font-weight: 500;
+          text-align: center;
+        }
+
+        .modal-actions {
+          display: flex;
+          justify-content: flex-end;
+          gap: 1rem;
+          margin-top: 2rem;
+        }
+
+        .cancel-btn {
+          background: transparent;
+          border: 1px solid var(--border);
+          color: var(--text-muted);
+          padding: 0.65rem 1.25rem;
+          border-radius: 8px;
+          cursor: pointer;
+        }
+
+        .confirm-btn {
+          background: var(--primary);
+          border: none;
+          color: white;
+          padding: 0.65rem 1.5rem;
+          border-radius: 8px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .confirm-btn:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
         }
       `}</style>
     </div>

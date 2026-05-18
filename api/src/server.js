@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import authRoutes from './modules/auth/auth.routes.js';
 import inventoryRoutes from './modules/inventory/inventory.routes.js';
 import alertRoutes from './modules/alerts/alerts.routes.js';
+import marketplaceRoutes from './modules/marketplace/marketplace.routes.js';
 import { authorize } from './middleware/rbac.js';
 import { scheduleExpiryJobs } from './jobs/expiry.job.js';
 
@@ -34,6 +35,7 @@ fastify.decorate('prisma', prisma);
 fastify.register(authRoutes, { prefix: '/api/auth' });
 fastify.register(inventoryRoutes, { prefix: '/api/inventory' });
 fastify.register(alertRoutes, { prefix: '/api/alerts' });
+fastify.register(marketplaceRoutes, { prefix: '/api/marketplace' });
 
 // Health Check
 fastify.get('/health', async (request, reply) => {
