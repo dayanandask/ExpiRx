@@ -71,6 +71,42 @@ export default async function inventoryRoutes(fastify, options) {
     }
   });
 
+  // GET DEAD STOCK ANALYTICS
+  fastify.get('/dead-stock', async (request, reply) => {
+    const { pharmacyId } = request.user;
+    const { simulate } = request.query;
+
+    const sixtyDaysAgo = new Date();
+    sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
+
+    // Real logic: find medicines added over 60 days ago
+    let deadStockMedicines = await prisma.medicine.findMany({
+      where: {
+        pharmacyId,
+        createdAt: {
+          lte: sixtyDaysAgo
+        }
+      }
+    });
+
+    // Developer Simulation: If DB is fresh, flag items with quantity >= 80 as stagnant to populate demo data
+    if (deadStockMedicines.length === 0 || simulate === 'true') {
+      const allInventory = await prisma.medicine.findMany({
+        where: { pharmacyId }
+      });
+      deadStockMedicines = allInventory.filter(m => m.quantity >= 80);
+    }
+
+    const totalValueAtRisk = deadStockMedicines.reduce((sum, m) => sum + (m.price * m.quantity), 0);
+
+    return {
+      success: true,
+      totalValueAtRisk,
+      itemCount: deadStockMedicines.length,
+      items: deadStockMedicines
+    };
+  });
+
   // DELETE MEDICINE
   fastify.delete('/:id', async (request, reply) => {
     const { id } = request.params;

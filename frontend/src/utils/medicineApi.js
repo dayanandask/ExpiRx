@@ -67,3 +67,116 @@ export const addMedicine = async (medicineData) => {
     return { success: false, message: 'Server connection error' };
   }
 };
+
+export const getAlerts = async () => {
+  try {
+    const response = await fetch(`${API_URL}/alerts`, {
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch alerts');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching alerts:', error);
+    return [];
+  }
+};
+
+export const markAlertAsRead = async (id) => {
+  try {
+    const response = await fetch(`${API_URL}/alerts/${id}/read`, {
+      method: 'PUT',
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to mark alert as read');
+    return await response.json();
+  } catch (error) {
+    console.error('Error marking alert as read:', error);
+    return { success: false };
+  }
+};
+
+export const getDeadStock = async (simulate = false) => {
+  try {
+    const response = await fetch(`${API_URL}/inventory/dead-stock${simulate ? '?simulate=true' : ''}`, {
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch dead stock');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching dead stock:', error);
+    return { success: false, totalValueAtRisk: 0, items: [] };
+  }
+};
+
+export const getMarketplaceListings = async () => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace`, {
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch marketplace listings');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching marketplace listings:', error);
+    return [];
+  }
+};
+
+export const createMarketplaceListing = async (listingData) => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/list`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(listingData)
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || 'Failed to list stock' };
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Error creating listing:', error);
+    return { success: false, message: 'Server connection error' };
+  }
+};
+
+export const buyMarketplaceListing = async (id, quantity) => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/buy/${id}`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ quantity })
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || 'Failed to purchase listing' };
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Error buying listing:', error);
+    return { success: false, message: 'Server connection error' };
+  }
+};
+
+export const getMyListings = async () => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/my-listings`, {
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch my listings');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching my listings:', error);
+    return [];
+  }
+};
+
+export const delistMarketplaceListing = async (id) => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/list/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders()
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || 'Failed to cancel listing' };
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Error delisting item:', error);
+    return { success: false, message: 'Server connection error' };
+  }
+};
