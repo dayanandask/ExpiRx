@@ -35,6 +35,7 @@ model Pharmacy {
   address       String
   city          String
   location      String?    // For proximity matching (lat,lng)
+  walletBalance Float      @default(0.0) // Liquidation proceeds wallet
   owner         User?
   inventory     Medicine[]
   listings      Listing[]
@@ -85,18 +86,21 @@ enum ListingStatus {
 }
 
 model Order {
-  id            String      @id @default(cuid())
-  listingId     String
-  listing       Listing     @relation(fields: [listingId], references: [id])
-  buyerId       String
-  buyer         Pharmacy    @relation("BuyerPharmacy", fields: [buyerId], references: [id])
-  sellerId      String
-  seller        Pharmacy    @relation("SellerPharmacy", fields: [sellerId], references: [id])
-  quantity      Int
-  totalAmount   Float
-  status        OrderStatus @default(PENDING)
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  id              String      @id @default(cuid())
+  listingId       String
+  listing         Listing     @relation(fields: [listingId], references: [id])
+  buyerId         String
+  buyer           Pharmacy    @relation("BuyerPharmacy", fields: [buyerId], references: [id])
+  sellerId        String
+  seller          Pharmacy    @relation("SellerPharmacy", fields: [sellerId], references: [id])
+  quantity        Int
+  totalAmount     Float
+  status          OrderStatus @default(PENDING)
+  paymentId       String?     // Razorpay Payment Gateway reference
+  razorpayOrderId String?     // Razorpay Order ID reference
+  paymentStatus   String      @default("PENDING") // PENDING, HELD_IN_ESCROW, RELEASED
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 }
 
 enum OrderStatus {
