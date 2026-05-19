@@ -55,71 +55,87 @@ async function main() {
     include: { pharmacy: true }
   });
 
-  // 3. Create medicines and marketplace listings for Apollo
-  const apolloMed1 = await prisma.medicine.upsert({
-    where: {
-      batchNumber_pharmacyId: {
-        batchNumber: 'AUG9988',
+  // 3. Apollo Medicines & Listings
+  const medicinesDataApollo = [
+    { name: 'Augmentin 625mg', manufacturer: 'GSK', batchNumber: 'AUG9988', qty: 150, unit: 'Strips', price: 120.0, discount: 94.0 },
+    { name: 'Amoxicillin 500mg', manufacturer: 'Sandoz', batchNumber: 'AMX3322', qty: 100, unit: 'Strips', price: 150.0, discount: 105.0 },
+    { name: 'Metformin 500mg', manufacturer: 'Abbott', batchNumber: 'MET8877', qty: 200, unit: 'Strips', price: 60.0, discount: 40.0 }
+  ];
+
+  for (const item of medicinesDataApollo) {
+    const med = await prisma.medicine.upsert({
+      where: {
+        batchNumber_pharmacyId: {
+          batchNumber: item.batchNumber,
+          pharmacyId: apolloUser.pharmacy.id
+        }
+      },
+      update: {},
+      create: {
+        name: item.name,
+        manufacturer: item.manufacturer,
+        batchNumber: item.batchNumber,
+        expiryDate: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000),
+        quantity: item.qty,
+        unit: item.unit,
+        price: item.price,
         pharmacyId: apolloUser.pharmacy.id
       }
-    },
-    update: {},
-    create: {
-      name: 'Augmentin 625mg',
-      manufacturer: 'GSK',
-      batchNumber: 'AUG9988',
-      expiryDate: new Date(Date.now() + 45 * 24 * 60 * 60 * 1000), // Expiry in 45 days
-      quantity: 150,
-      unit: 'Strips',
-      price: 120.0,
-      pharmacyId: apolloUser.pharmacy.id
-    }
-  });
+    });
 
-  // Create an active listing for Apollo's Augmentin
-  await prisma.listing.create({
-    data: {
-      medicineId: apolloMed1.id,
-      sellerId: apolloUser.pharmacy.id,
-      discountPrice: 94.0, // Listed at ₹94 (MRP ₹120)
-      quantity: 40,
-      status: 'ACTIVE'
-    }
-  });
+    // Create active listing
+    await prisma.listing.create({
+      data: {
+        medicineId: med.id,
+        sellerId: apolloUser.pharmacy.id,
+        discountPrice: item.discount,
+        quantity: Math.floor(item.qty * 0.4),
+        status: 'ACTIVE'
+      }
+    });
+  }
 
-  // 4. Create medicines and marketplace listings for MedPlus
-  const medplusMed1 = await prisma.medicine.upsert({
-    where: {
-      batchNumber_pharmacyId: {
-        batchNumber: 'LIP5544',
+  // 4. MedPlus Medicines & Listings
+  const medicinesDataMedPlus = [
+    { name: 'Lipitor 10mg', manufacturer: 'Pfizer', batchNumber: 'LIP5544', qty: 100, unit: 'Strips', price: 400.0, discount: 280.0 },
+    { name: 'Atorvastatin 20mg', manufacturer: 'L Lupin', batchNumber: 'ATO4411', qty: 80, unit: 'Strips', price: 250.0, discount: 175.0 },
+    { name: 'Pantoprazole 40mg', manufacturer: 'Sun Pharma', batchNumber: 'PAN1100', qty: 120, unit: 'Strips', price: 110.0, discount: 75.0 }
+  ];
+
+  for (const item of medicinesDataMedPlus) {
+    const med = await prisma.medicine.upsert({
+      where: {
+        batchNumber_pharmacyId: {
+          batchNumber: item.batchNumber,
+          pharmacyId: medplusUser.pharmacy.id
+        }
+      },
+      update: {},
+      create: {
+        name: item.name,
+        manufacturer: item.manufacturer,
+        batchNumber: item.batchNumber,
+        expiryDate: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
+        quantity: item.qty,
+        unit: item.unit,
+        price: item.price,
         pharmacyId: medplusUser.pharmacy.id
       }
-    },
-    update: {},
-    create: {
-      name: 'Lipitor 10mg',
-      manufacturer: 'Pfizer',
-      batchNumber: 'LIP5544',
-      expiryDate: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000), // Expiry in 60 days
-      quantity: 100,
-      unit: 'Strips',
-      price: 400.0,
-      pharmacyId: medplusUser.pharmacy.id
-    }
-  });
+    });
 
-  // Create an active listing for MedPlus's Lipitor
-  await prisma.listing.create({
-    data: {
-      medicineId: medplusMed1.id,
-      sellerId: medplusUser.pharmacy.id,
-      discountPrice: 280.0, // Listed at ₹280 (MRP ₹400)
-      quantity: 50,
-      status: 'ACTIVE'
-    }
-  });
+    // Create active listing
+    await prisma.listing.create({
+      data: {
+        medicineId: med.id,
+        sellerId: medplusUser.pharmacy.id,
+        discountPrice: item.discount,
+        quantity: Math.floor(item.qty * 0.5),
+        status: 'ACTIVE'
+      }
+    });
+  }
 
-  console.log('B2B Marketplace seed completed successfully!');
+  console.log('B2B Marketplace seed completed successfully with extra demo medicines!');
 }
 
 main()

@@ -303,3 +303,23 @@ export const deleteSavedSearch = async (id) => {
     return { success: false, message: 'Server connection error' };
   }
 };
+
+export const deleteMedicine = async (id) => {
+  try {
+    const response = await fetch(`${API_URL}/inventory/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to delete medicine');
+    return await response.json();
+  } catch (error) {
+    console.error('Error deleting medicine:', error);
+    return { success: false };
+  }
+};
+
+export const getMyOrders = async () => {
+  const result = await getB2BOrders();
+  return result.orders || [];
+};
+
