@@ -1,9 +1,28 @@
-import React from 'react';
-import { Outlet, useLocation, Link } from 'react-router-dom';
-import { LayoutDashboard, ShoppingBag, Bell, Settings, LogOut, PackageSearch, Activity, FileText } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Outlet, useLocation, Link, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, ShoppingBag, Bell, Settings, LogOut, PackageSearch, ShieldPlus, Activity, FileText } from 'lucide-react';
 
 const Layout = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [user, setUser] = useState({ name: 'Guest Pharmacy', role: 'Pharmacist' });
+
+  useEffect(() => {
+    const savedUser = localStorage.getItem('user');
+    if (savedUser) {
+      try {
+        setUser(JSON.parse(savedUser));
+      } catch (e) {
+        console.error('Error parsing user data', e);
+      }
+    }
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    navigate('/auth');
+  };
 
   const navItems = [
     { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -15,15 +34,26 @@ const Layout = () => {
     { path: '/settings', icon: Settings, label: 'Settings' },
   ];
 
+  // Helper to extract initials
+  const getInitials = (name) => {
+    if (!name) return 'U';
+    return name
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .substring(0, 2)
+      .toUpperCase();
+  };
+
   return (
     <div className="flex h-screen bg-slate-900 text-slate-200 overflow-hidden">
       {/* Modern Sidebar */}
       <aside className="w-64 bg-slate-800/80 backdrop-blur-xl border-r border-slate-700/50 flex flex-col transition-all">
         <div className="p-6 flex items-center gap-3">
           <div className="w-10 h-10 bg-gradient-to-tr from-emerald-400 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
-            <Activity className="w-6 h-6 text-white" />
+            <ShieldPlus className="w-6 h-6 text-white" />
           </div>
-          <span className="text-xl font-bold text-white tracking-tight">ExpiRx</span>
+          <span className="text-xl font-bold text-white tracking-tight">MedShelf</span>
         </div>
 
         <div className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
@@ -51,17 +81,20 @@ const Layout = () => {
         <div className="p-4 border-t border-slate-700/50">
           <div className="flex items-center gap-3 px-4 py-3 bg-slate-900/50 rounded-xl mb-2">
             <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-sm font-bold text-white">
-              HP
+              {getInitials(user.name)}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">HealthPlus</p>
-              <p className="text-xs text-slate-400 truncate">Admin</p>
+              <p className="text-sm font-medium text-white truncate">{user.name}</p>
+              <p className="text-xs text-slate-400 truncate">{user.role}</p>
             </div>
           </div>
-          <Link to="/auth" className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-700/50 hover:text-rose-400 transition-all">
+          <button 
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-700/50 hover:text-rose-400 transition-all text-left"
+          >
             <LogOut className="w-5 h-5" />
             <span className="font-medium">Logout</span>
-          </Link>
+          </button>
         </div>
       </aside>
 
