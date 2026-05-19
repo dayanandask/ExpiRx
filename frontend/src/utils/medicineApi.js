@@ -26,6 +26,36 @@ export const fetchMedicineByBarcode = async (barcode) => {
 
 const API_URL = 'http://localhost:3000/api'; // Update if your backend runs on a different port
 
+export const loginUser = async (email, password) => {
+  try {
+    const response = await fetch(`${API_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await response.json();
+    if (!response.ok) return { success: false, message: data.message || 'Login failed' };
+    return { success: true, ...data };
+  } catch (error) {
+    return { success: false, message: 'Server error. Is the backend running?' };
+  }
+};
+
+export const registerUser = async (userData) => {
+  try {
+    const response = await fetch(`${API_URL}/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userData)
+    });
+    const data = await response.json();
+    if (!response.ok) return { success: false, message: data.message || 'Registration failed' };
+    return { success: true, ...data };
+  } catch (error) {
+    return { success: false, message: 'Server error. Is the backend running?' };
+  }
+};
+
 const getHeaders = () => {
   const token = localStorage.getItem('token');
   return {
@@ -273,3 +303,23 @@ export const deleteSavedSearch = async (id) => {
     return { success: false, message: 'Server connection error' };
   }
 };
+
+export const deleteMedicine = async (id) => {
+  try {
+    const response = await fetch(`${API_URL}/inventory/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to delete medicine');
+    return await response.json();
+  } catch (error) {
+    console.error('Error deleting medicine:', error);
+    return { success: false };
+  }
+};
+
+export const getMyOrders = async () => {
+  const result = await getB2BOrders();
+  return result.orders || [];
+};
+
