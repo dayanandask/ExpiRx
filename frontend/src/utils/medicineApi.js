@@ -108,9 +108,14 @@ export const getDeadStock = async (simulate = false) => {
   }
 };
 
-export const getMarketplaceListings = async () => {
+export const getMarketplaceListings = async (search = '', radius = '') => {
   try {
-    const response = await fetch(`${API_URL}/marketplace`, {
+    const params = new URLSearchParams();
+    if (search) params.append('search', search);
+    if (radius) params.append('radius', radius);
+    const queryString = params.toString() ? `?${params.toString()}` : '';
+
+    const response = await fetch(`${API_URL}/marketplace${queryString}`, {
       headers: getHeaders()
     });
     if (!response.ok) throw new Error('Failed to fetch marketplace listings');
@@ -177,6 +182,94 @@ export const delistMarketplaceListing = async (id) => {
     return { success: true, ...result };
   } catch (error) {
     console.error('Error delisting item:', error);
+    return { success: false, message: 'Server connection error' };
+  }
+};
+
+export const getB2BOrders = async () => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/orders`, {
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch B2B orders');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching B2B orders:', error);
+    return { orders: [], walletBalance: 0.0 };
+  }
+};
+
+export const confirmB2BPayment = async (orderId, paymentId) => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/confirm-payment/${orderId}`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ paymentId })
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || 'Failed to confirm payment' };
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Error confirming B2B payment:', error);
+    return { success: false, message: 'Server connection error' };
+  }
+};
+
+export const confirmB2BDelivery = async (orderId) => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/confirm-delivery/${orderId}`, {
+      method: 'POST',
+      headers: getHeaders()
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || 'Failed to confirm delivery' };
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Error confirming B2B delivery:', error);
+    return { success: false, message: 'Server connection error' };
+  }
+};
+
+export const getSavedSearches = async () => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/saved-searches`, {
+      headers: getHeaders()
+    });
+    if (!response.ok) throw new Error('Failed to fetch saved searches');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching saved searches:', error);
+    return [];
+  }
+};
+
+export const saveSearchQuery = async (query) => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/saved-searches`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({ query })
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || 'Failed to save search' };
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Error saving search:', error);
+    return { success: false, message: 'Server connection error' };
+  }
+};
+
+export const deleteSavedSearch = async (id) => {
+  try {
+    const response = await fetch(`${API_URL}/marketplace/saved-searches/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders()
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || 'Failed to delete saved search' };
+    return { success: true, ...result };
+  } catch (error) {
+    console.error('Error deleting saved search:', error);
     return { success: false, message: 'Server connection error' };
   }
 };
