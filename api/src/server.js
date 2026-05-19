@@ -55,9 +55,9 @@ const start = async () => {
     fastify.log.info(`Server listening on ${port}`);
     
     // Schedule background jobs
-    await scheduleExpiryJobs().catch((err) => {
-      fastify.log.error('Failed to schedule expiry jobs:', err);
-    });
+    // await scheduleExpiryJobs().catch((err) => {
+    //   fastify.log.error('Failed to schedule expiry jobs:', err);
+    // });
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);

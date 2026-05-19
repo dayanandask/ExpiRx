@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
-import Sidebar from '../components/Sidebar';
 import BarcodeScanner from '../components/BarcodeScanner';
 import AddMedicineModal from '../components/AddMedicineModal';
 import { getInventory, addMedicine, getAlerts, markAlertAsRead, getDeadStock } from '../utils/medicineApi';
@@ -189,10 +188,8 @@ const Dashboard = () => {
   }, [inventory]);
 
   return (
-    <div className="layout">
-      <Sidebar role="Pharmacist" />
-      
-      <main className="content">
+    <div className="page-container">
+      <main className="page-content">
         <header className="header">
           <div className="welcome">
             <h1>Good morning, Pharmacist</h1>
@@ -472,15 +469,13 @@ const Dashboard = () => {
       )}
 
       <style jsx>{`
-        .layout {
+        .page-container {
           display: flex;
-          min-height: 100vh;
+          flex-direction: column;
         }
 
-        .content {
-          margin-left: 280px;
+        .page-content {
           flex: 1;
-          padding: 2rem 3rem;
         }
 
         .header {

@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import Sidebar from '../components/Sidebar';
 import { 
   getMarketplaceListings, 
   buyMarketplaceListing, 
@@ -197,10 +196,8 @@ const Marketplace = () => {
   };
 
   return (
-    <div className="layout">
-      <Sidebar role="Pharmacist" />
-      
-      <main className="content">
+    <div className="page-container">
+      <main className="page-content">
         <header className="header no-print">
           <div className="welcome">
             <h1>B2B Secondary Marketplace</h1>
@@ -768,8 +765,8 @@ const Marketplace = () => {
       )}
 
       <style jsx>{`
-        .layout { display: flex; min-height: 100vh; }
-        .content { margin-left: 280px; flex: 1; padding: 2rem 3rem; }
+        .page-container { display: flex; flex-direction: column; }
+        .page-content { flex: 1; }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
         
         .wallet-pill {
