@@ -14,15 +14,11 @@ MedShelf is a production-grade, state-of-the-art **B2B Medicine Expiry & Dead St
 ## 📸 Application Preview
 
 ### 📊 Dashboard Analytics
-A glassmorphic, dark-mode analytics console showcasing key metrics, real-time warning indicators, and transactional summaries.
+A glassmorphic, dark-mode dashboard showcasing key metrics, real-time warning indicators, and transactional summaries.
 ![Dashboard](assets/dashboard.png)
 
-### 📦 Inventory Tracking
-Track precise medicine batches, monitor shelf-life dynamically, and manage stock status indicators.
-![Inventory](assets/inventory.png)
-
 ### 🛒 Proximity-Matched Marketplace
-Liquidation marketplace matching sellers and buyers based on geographic distance, showing markdown pricing and easy purchase flows.
+A B2B liquidation marketplace matching sellers and buyers based on geographic distance, showing markdown pricing and easy purchase flows.
 ![Marketplace](assets/marketplace.png)
 
 ---
