@@ -8,6 +8,32 @@
 [![Redis](https://img.shields.io/badge/Cache%2FQueue-Redis%207-red.svg)](https://redis.io)
 
 MedShelf is a production-grade, state-of-the-art **B2B Medicine Expiry & Dead Stock Management Platform**. It empowers pharmacists to track medicine expiries in real-time, automate notifications, scan medicine batch codes using integrated OCR, and list short-expiry or dead stock on a **proximity-matched marketplace**. This enables other pharmacies to buy crucial stock at discounted rates, reducing medical waste and recovering financial losses.
+---
+
+## 📋 Table of Contents
+- [📌 Problem Statement](#-problem-statement)
+- [📸 Application Preview](#-application-preview)
+- [✨ Key Features](#-key-features)
+- [🏗️ System Architecture](#️-system-architecture)
+- [🗄️ Database Schema](#️-database-schema)
+- [🔄 Core Workflow](#-core-workflow)
+- [🛠️ Tech Stack](#️-tech-stack)
+- [🚀 Installation & Setup](#-installation--setup)
+- [🔐 Credentials for Seeding Demo](#-credentials-for-seeding-demo)
+- [📄 License](#-license)
+
+---
+
+## 📌 Problem Statement
+
+In the modern pharmaceutical supply chain, **unmonitored medicine expiry and stagnating dead stock** represent a severe operational drain, a financial burden, and an environmental hazard:
+
+1. **💸 Financial Losses & Capital Lockup:** Retail pharmacies frequently find themselves with slow-moving inventory due to seasonal demand shifts. Approximately **3% to 5%** of active pharmaceutical stock expires on retail shelves globally, representing billions of dollars in dead capital that cannot be recovered.
+2. **⚠️ Information Asymmetry & Local Scarcity:** While one pharmacy is forced to discard expiring medicine batches, a neighboring clinic or pharmacy just a few blocks away might be experiencing a critical shortage of the exact same molecules. Because no real-time, decentralized local network exists, this supply-demand mismatch remains unresolved.
+3. **🌱 Environmental Contamination:** Discarding expired chemical compounds poses a massive eco-toxicological threat to local groundwater resources. Preventing waste through peer-to-peer redistribution is the single most effective way to address this hazard.
+4. **🔒 Trust & Transaction Barriers:** Transacting regulated medical supplies between independent pharmacies is restricted by trust deficits, delivery coordination disputes, and payment default risks.
+
+**MedShelf** bridges this gap by introducing a decentralized, automated B2B ecosystem. By utilizing OCR-driven batch scanning, automated background expiration monitoring, geographical proximity-matching (Haversine formula), and secure escrow-based payments, MedShelf converts upcoming write-offs into active liquid assets.
 
 ---
 
