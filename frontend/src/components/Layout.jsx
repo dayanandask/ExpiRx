@@ -107,13 +107,13 @@ const Layout = () => {
 
   return (
     <div className={`flex h-screen overflow-hidden transition-colors duration-300 ${
-      theme === 'light' ? 'bg-slate-50 text-slate-800' : 'bg-slate-900 text-slate-200'
+      theme === 'light' ? 'bg-slate-50 text-slate-800' : 'bg-dark text-slate-200'
     }`}>
       {/* Sidebar */}
       <aside className={`w-64 border-r flex flex-col transition-all ${
         theme === 'light' 
           ? 'bg-white border-slate-200/80 shadow-md shadow-slate-100' 
-          : 'bg-slate-800/80 backdrop-blur-xl border-slate-700/50'
+          : 'bg-card/80 backdrop-blur-xl border-white/5'
       }`}>
         <div className="p-6 flex items-center gap-3">
           <div className="w-10 h-10 bg-gradient-to-tr from-emerald-400 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
@@ -146,7 +146,7 @@ const Layout = () => {
           })}
         </div>
 
-        <div className={`p-4 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-700/50'}`}>
+        <div className={`p-4 border-t ${theme === 'light' ? 'border-slate-200' : 'border-white/5'}`}>
           <div className={`flex items-center gap-3 px-4 py-3 rounded-xl mb-2 ${theme === 'light' ? 'bg-slate-100/50' : 'bg-slate-900/50'}`}>
             <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-sm font-bold text-white shadow">
               {getInitials(user.name)}
@@ -174,7 +174,7 @@ const Layout = () => {
         <header className={`h-20 flex items-center justify-between px-8 border-b z-20 ${
           theme === 'light' 
             ? 'bg-white border-slate-200' 
-            : 'bg-slate-800/30 backdrop-blur-md border-slate-700/50'
+            : 'bg-card/30 backdrop-blur-md border-white/5'
         }`}>
           <div>
             <h2 className={`text-2xl font-bold tracking-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
@@ -191,7 +191,7 @@ const Layout = () => {
                 className={`p-2.5 rounded-full border transition-all relative ${
                   theme === 'light' 
                     ? 'bg-slate-100 border-slate-200 text-slate-600 hover:text-emerald-500 hover:bg-slate-200/50' 
-                    : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-emerald-400 hover:border-slate-600'
+                    : 'bg-card border-white/5 text-slate-400 hover:text-emerald-400 hover:border-white/10'
                 }`}
               >
                 <Bell className="w-5 h-5" />
@@ -202,13 +202,13 @@ const Layout = () => {
 
               {/* Notification Popover Dropdown */}
               {showNotifications && (
-                <div className={`absolute right-0 mt-3 w-80 rounded-2xl border shadow-xl z-50 overflow-hidden ${
+                <div className={`absolute right-0 mt-3 w-80 rounded-2xl border shadow-2xl z-50 overflow-hidden ${
                   theme === 'light' 
                     ? 'bg-white border-slate-200 text-slate-800' 
-                    : 'bg-slate-800 border-slate-700 text-slate-200 shadow-slate-955/50'
+                    : 'bg-modal border-white/5 text-slate-200 shadow-black/40'
                 }`}>
                   <div className={`px-4 py-3.5 border-b flex items-center justify-between ${
-                    theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/40 border-slate-700'
+                    theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-card/40 border-white/5'
                   }`}>
                     <span className="text-sm font-bold flex items-center gap-1.5">
                       <BellRing className="w-4 h-4 text-emerald-500" />
@@ -259,7 +259,7 @@ const Layout = () => {
                     to="/alerts" 
                     onClick={() => setShowNotifications(false)}
                     className={`block py-2.5 text-center text-xs font-semibold border-t hover:underline ${
-                      theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-slate-900/40 border-slate-700 text-slate-400'
+                      theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-card/40 border-white/5 text-slate-400'
                     }`}
                   >
                     View all alerts
@@ -279,14 +279,14 @@ const Layout = () => {
 
               {/* Profile Popover Dropdown */}
               {showProfile && (
-                <div className={`absolute right-0 mt-3 w-72 rounded-2xl border shadow-xl z-50 overflow-hidden ${
+                <div className={`absolute right-0 mt-3 w-72 rounded-2xl border shadow-2xl z-50 overflow-hidden ${
                   theme === 'light' 
                     ? 'bg-white border-slate-200 text-slate-800' 
-                    : 'bg-slate-800 border-slate-700 text-slate-200'
+                    : 'bg-modal border-white/5 text-slate-200'
                 }`}>
                   {/* Account Header */}
                   <div className={`p-4 border-b flex items-center gap-3 ${
-                    theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/40 border-slate-700'
+                    theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-card/40 border-white/5'
                   }`}>
                     <div className="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-white shadow-sm">
                       {getInitials(user.name)}
@@ -300,7 +300,7 @@ const Layout = () => {
                   {/* Settings Options */}
                   <div className="p-2 space-y-1">
                     <Link
-                      to="/settings?tab=profile"
+                       to="/settings?tab=profile"
                       onClick={() => setShowProfile(false)}
                       className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                         theme === 'light' ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-300 hover:bg-slate-700/50'
@@ -345,7 +345,7 @@ const Layout = () => {
                   </div>
 
                   {/* Logout Button */}
-                  <div className={`p-2 border-t ${theme === 'light' ? 'border-slate-100' : 'border-slate-700/50'}`}>
+                  <div className={`p-2 border-t ${theme === 'light' ? 'border-slate-100' : 'border-white/5'}`}>
                     <button 
                       onClick={handleLogout}
                       className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-rose-500 hover:bg-rose-500/10 transition-all text-left"

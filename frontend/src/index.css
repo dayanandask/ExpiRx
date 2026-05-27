@@ -3,8 +3,9 @@
 @import "tailwindcss";
 
 @theme {
-  --color-dark: #0f1115;
-  --color-card: #1c1f26;
+  --color-dark: #080c10;
+  --color-card: #0d1117;
+  --color-modal: #111820;
   --color-primary: #10b981;
   --color-secondary: #6366f1;
   --color-warning: #f59e0b;

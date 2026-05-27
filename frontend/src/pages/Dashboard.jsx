@@ -147,8 +147,36 @@ const Dashboard = () => {
     }
   };
 
+  const colorMap = {
+    rose: {
+      glow: 'bg-rose-500/5 group-hover:bg-rose-500/10',
+      iconBg: 'bg-rose-500/10 border-rose-500/20 text-rose-400',
+      shadow: 'hover:shadow-rose-500/5'
+    },
+    amber: {
+      glow: 'bg-amber-500/5 group-hover:bg-amber-500/10',
+      iconBg: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
+      shadow: 'hover:shadow-amber-500/5'
+    },
+    emerald: {
+      glow: 'bg-emerald-500/5 group-hover:bg-emerald-500/10',
+      iconBg: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
+      shadow: 'hover:shadow-emerald-500/5'
+    },
+    blue: {
+      glow: 'bg-blue-500/5 group-hover:bg-blue-500/10',
+      iconBg: 'bg-blue-500/10 border-blue-500/20 text-blue-400',
+      shadow: 'hover:shadow-blue-500/5'
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <motion.div 
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="space-y-6"
+    >
       {/* Welcome & Date header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -161,7 +189,7 @@ const Dashboard = () => {
         <div className="flex gap-2">
           <Link 
             to="/inventory" 
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 hover:text-white rounded-xl text-sm font-semibold transition-all shadow-md"
+            className="flex items-center gap-2 px-4 py-2.5 bg-card hover:bg-slate-800/80 border border-white/5 text-slate-200 hover:text-white rounded-xl text-sm font-semibold transition-all shadow-md"
           >
             Manage Inventory
             <ArrowRight className="w-4 h-4 text-slate-400" />
@@ -173,21 +201,25 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat, i) => {
           const Icon = stat.icon;
+          const colors = colorMap[stat.color] || colorMap.blue;
           return (
             <motion.div
               key={stat.label}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
-              className="bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-5 flex items-center justify-between"
+              className={`relative bg-card/60 backdrop-blur-xl border border-white/5 rounded-2xl p-5 flex items-center justify-between overflow-hidden group hover:border-white/10 transition-all duration-300 shadow-xl ${colors.shadow}`}
             >
-              <div>
+              {/* Subtle ambient glow in card */}
+              <div className={`absolute -right-4 -bottom-4 w-24 h-24 rounded-full blur-2xl transition-all duration-500 pointer-events-none ${colors.glow}`} />
+              
+              <div className="relative z-10">
                 <p className="text-sm font-medium text-slate-400">{stat.label}</p>
                 <h3 className="text-2xl font-bold text-white mt-1.5">{stat.value}</h3>
                 <span className="text-xs text-slate-500 mt-1 block font-medium">{stat.trend}</span>
               </div>
-              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-${stat.color}-500/10 border border-${stat.color}-500/20`}>
-                <Icon className={`w-6 h-6 text-${stat.color}-400`} />
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border relative z-10 ${colors.iconBg}`}>
+                <Icon className="w-6 h-6" />
               </div>
             </motion.div>
           );
@@ -197,7 +229,7 @@ const Dashboard = () => {
       {/* Bottom section Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Urgent Expiries */}
-        <div className="lg:col-span-2 bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-card/40 backdrop-blur-xl border border-white/5 rounded-2xl p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-white font-bold text-lg flex items-center gap-2">
@@ -212,7 +244,7 @@ const Dashboard = () => {
             <div className="space-y-3">
               {urgentItems.length > 0 ? (
                 urgentItems.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between p-3.5 bg-slate-900/40 border border-slate-700/30 rounded-xl">
+                  <div key={item.id} className="flex items-center justify-between p-3.5 bg-dark/40 border border-white/5 rounded-xl">
                     <div>
                       <h4 className="text-sm font-semibold text-white">{item.name}</h4>
                       <p className="text-xs text-slate-500 mt-0.5">{item.qty} {item.unit} at risk</p>
@@ -223,7 +255,7 @@ const Dashboard = () => {
                       </span>
                       <button 
                         onClick={() => handleOpenListModal(item)}
-                        className="px-3.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white rounded-lg text-xs font-bold border border-emerald-500/20 transition-all"
+                        className="px-3.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-50 text-emerald-400 hover:text-emerald-950 rounded-lg text-xs font-bold border border-emerald-500/20 transition-all"
                       >
                         List
                       </button>
@@ -234,7 +266,7 @@ const Dashboard = () => {
                 <div className="flex flex-col items-center justify-center py-10 text-center">
                   <CheckCircle className="w-12 h-12 text-emerald-500 mb-2" />
                   <p className="text-sm font-semibold text-slate-300">No urgent expiries!</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Your current stocks are healthy and safe.</p>
+                  <p className="text-xs text-slate-500 mt-0.5 font-medium">Your current stocks are healthy and safe.</p>
                 </div>
               )}
             </div>
@@ -242,7 +274,7 @@ const Dashboard = () => {
         </div>
 
         {/* Expiry Breakdown Chart */}
-        <div className="bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 flex flex-col justify-between">
+        <div className="bg-card/40 backdrop-blur-xl border border-white/5 rounded-2xl p-6 flex flex-col justify-between">
           <div>
             <h3 className="text-white font-bold text-lg">Expiry value — next 90 days</h3>
             <p className="text-slate-400 text-xs mt-0.5">Value profile of stocks approaching expiry</p>
@@ -256,7 +288,7 @@ const Dashboard = () => {
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="bg-slate-900 border border-slate-700 p-2 rounded-xl text-xs">
+                          <div className="bg-modal border border-white/10 p-2 rounded-xl text-xs shadow-2xl">
                             <p className="text-white font-semibold">{payload[0].payload.name}</p>
                             <p className="text-emerald-400 font-bold mt-0.5">₹{payload[0].value.toLocaleString('en-IN')}</p>
                           </div>
@@ -274,7 +306,7 @@ const Dashboard = () => {
               </ResponsiveContainer>
             </div>
           </div>
-          <div className="border-t border-slate-700/50 pt-4 flex items-center justify-between mt-4">
+          <div className="border-t border-white/5 pt-4 flex items-center justify-between mt-4">
             <span className="text-xs text-slate-400 font-medium">Total value at risk</span>
             <span className="text-sm font-extrabold text-white">₹{totalAtRisk.toLocaleString('en-IN')}</span>
           </div>
@@ -283,8 +315,8 @@ const Dashboard = () => {
 
       {/* List Modal */}
       {listMedicine && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 w-full max-w-md shadow-2xl relative">
+        <div className="fixed inset-0 bg-dark/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-modal border border-white/10 rounded-2xl p-6 w-full max-w-md shadow-2xl relative">
             <h3 className="text-white font-bold text-lg mb-4">List on B2B Marketplace</h3>
             <div className="space-y-4">
               <div>
@@ -300,7 +332,7 @@ const Dashboard = () => {
                     min={1}
                     value={listQuantity}
                     onChange={(e) => setListQuantity(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"
+                    className="w-full bg-dark border border-white/5 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
                   />
                 </div>
                 <div>
@@ -309,11 +341,11 @@ const Dashboard = () => {
                     type="number"
                     value={listDiscountPrice}
                     onChange={(e) => setListDiscountPrice(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"
+                    className="w-full bg-dark border border-white/5 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
                   />
                 </div>
               </div>
-              {listMessage && <p className="text-xs text-center font-semibold mt-2">{listMessage}</p>}
+              {listMessage && <p className="text-xs text-center font-semibold mt-2 text-emerald-400">{listMessage}</p>}
               <div className="flex gap-2 justify-end mt-4">
                 <button
                   onClick={() => setListMedicine(null)}
@@ -333,7 +365,7 @@ const Dashboard = () => {
           </div>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };
 
