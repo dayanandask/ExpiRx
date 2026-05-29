@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell, CartesianGrid } from 'recharts';
 import { 
   Package, AlertTriangle, TrendingUp, IndianRupee, Clock, CheckCircle, 
   ArrowRight, ShieldAlert, ShoppingBag
@@ -147,13 +147,41 @@ const Dashboard = () => {
     }
   };
 
+  const colorMap = {
+    rose: {
+      glow: 'bg-rose-500/5 group-hover:bg-rose-500/10',
+      iconBg: 'bg-rose-500/10 border-rose-500/20 text-rose-400',
+      shadow: 'hover:shadow-rose-500/5'
+    },
+    amber: {
+      glow: 'bg-amber-500/5 group-hover:bg-amber-500/10',
+      iconBg: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
+      shadow: 'hover:shadow-amber-500/5'
+    },
+    emerald: {
+      glow: 'bg-emerald-500/5 group-hover:bg-emerald-500/10',
+      iconBg: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
+      shadow: 'hover:shadow-emerald-500/5'
+    },
+    blue: {
+      glow: 'bg-blue-500/5 group-hover:bg-blue-500/10',
+      iconBg: 'bg-blue-500/10 border-blue-500/20 text-blue-400',
+      shadow: 'hover:shadow-blue-500/5'
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <motion.div 
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="space-y-6"
+    >
       {/* Welcome & Date header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight">Good morning, Pharmacist</h1>
-          <p className="text-slate-400 mt-1 flex items-center gap-2 text-sm">
+          <h1 className="text-3xl font-extrabold tracking-tight text-inherit">Good morning, Pharmacist</h1>
+          <p className="mt-1 flex items-center gap-2 text-sm text-slate-400">
             <Clock className="w-4 h-4 text-emerald-400" />
             {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
@@ -161,7 +189,7 @@ const Dashboard = () => {
         <div className="flex gap-2">
           <Link 
             to="/inventory" 
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 hover:text-white rounded-xl text-sm font-semibold transition-all shadow-md"
+            className="flex items-center gap-2 px-4 py-2.5 bg-white/60 dark:bg-card hover:bg-slate-100 border border-slate-200 dark:border-white/5 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white rounded-xl text-sm font-semibold transition-all shadow-sm"
           >
             Manage Inventory
             <ArrowRight className="w-4 h-4 text-slate-400" />
@@ -173,21 +201,22 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat, i) => {
           const Icon = stat.icon;
+          const iconColor = stat.color === 'rose' ? 'text-rose-500' : stat.color === 'emerald' ? 'text-[#10B981]' : stat.color === 'amber' ? 'text-amber-500' : 'text-blue-500';
           return (
             <motion.div
               key={stat.label}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
-              className="bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-5 flex items-center justify-between"
+              className="bg-white dark:bg-[#141C2C] border border-[#E2E8F0] dark:border-[#222E45] rounded-xl p-5 shadow-sm dark:shadow-xl transition-all hover:shadow-md dark:hover:border-[#314363]"
             >
-              <div>
-                <p className="text-sm font-medium text-slate-400">{stat.label}</p>
-                <h3 className="text-2xl font-bold text-white mt-1.5">{stat.value}</h3>
-                <span className="text-xs text-slate-500 mt-1 block font-medium">{stat.trend}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">{stat.label}</span>
+                <Icon className={`w-5 h-5 ${iconColor}`} />
               </div>
-              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-${stat.color}-500/10 border border-${stat.color}-500/20`}>
-                <Icon className={`w-6 h-6 text-${stat.color}-400`} />
+              <div className="flex items-baseline gap-2 mt-4">
+                <span className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">{stat.value}</span>
+                <span className="text-xs text-[#64748B] dark:text-[#94A3B8] font-medium">{stat.trend}</span>
               </div>
             </motion.div>
           );
@@ -197,10 +226,10 @@ const Dashboard = () => {
       {/* Bottom section Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Urgent Expiries */}
-        <div className="lg:col-span-2 bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-white/40 dark:bg-card/40 backdrop-blur-xl border border-slate-200 dark:border-white/5 rounded-2xl p-6 flex flex-col justify-between shadow-sm">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-white font-bold text-lg flex items-center gap-2">
+              <h3 className="text-[#0F172A] dark:text-white font-bold text-lg flex items-center gap-2">
                 <AlertTriangle className="w-5 h-5 text-rose-500" />
                 Urgent — Expires Within 7 Days
               </h3>
@@ -212,10 +241,10 @@ const Dashboard = () => {
             <div className="space-y-3">
               {urgentItems.length > 0 ? (
                 urgentItems.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between p-3.5 bg-slate-900/40 border border-slate-700/30 rounded-xl">
+                  <div key={item.id} className="flex items-center justify-between p-3.5 bg-slate-50/40 dark:bg-dark/40 border border-slate-200 dark:border-white/5 rounded-xl">
                     <div>
-                      <h4 className="text-sm font-semibold text-white">{item.name}</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">{item.qty} {item.unit} at risk</p>
+                      <h4 className="text-sm font-semibold text-[#0F172A] dark:text-white">{item.name}</h4>
+                      <p className="text-xs text-[#64748B] dark:text-slate-500 mt-0.5">{item.qty} {item.unit} at risk</p>
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-xs bg-rose-500/10 text-rose-400 px-2.5 py-1 rounded-full font-bold border border-rose-500/20">
@@ -223,7 +252,7 @@ const Dashboard = () => {
                       </span>
                       <button 
                         onClick={() => handleOpenListModal(item)}
-                        className="px-3.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white rounded-lg text-xs font-bold border border-emerald-500/20 transition-all"
+                        className="px-3.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-50 text-emerald-400 hover:text-emerald-950 rounded-lg text-xs font-bold border border-emerald-500/20 transition-all"
                       >
                         List
                       </button>
@@ -232,9 +261,9 @@ const Dashboard = () => {
                 ))
               ) : (
                 <div className="flex flex-col items-center justify-center py-10 text-center">
-                  <CheckCircle className="w-12 h-12 text-emerald-500 mb-2" />
-                  <p className="text-sm font-semibold text-slate-300">No urgent expiries!</p>
-                  <p className="text-xs text-slate-500 mt-0.5">Your current stocks are healthy and safe.</p>
+                  <CheckCircle className="w-8 h-8 text-[#10B981] mb-3" />
+                  <p className="text-sm font-semibold text-[#0F172A] dark:text-white">No urgent expiries!</p>
+                  <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1 font-medium">Your current stocks are healthy and safe.</p>
                 </div>
               )}
             </div>
@@ -242,54 +271,57 @@ const Dashboard = () => {
         </div>
 
         {/* Expiry Breakdown Chart */}
-        <div className="bg-slate-800/40 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 flex flex-col justify-between">
+        <div className="bg-white/40 dark:bg-card/40 backdrop-blur-xl border border-slate-200 dark:border-white/5 rounded-2xl p-6 flex flex-col justify-between">
           <div>
-            <h3 className="text-white font-bold text-lg">Expiry value — next 90 days</h3>
-            <p className="text-slate-400 text-xs mt-0.5">Value profile of stocks approaching expiry</p>
+            <h3 className="text-[#0F172A] dark:text-white font-bold text-lg">Expiry value — next 90 days</h3>
+            <p className="text-[#64748B] dark:text-slate-400 text-xs mt-0.5">Value profile of stocks approaching expiry</p>
             
             <div className="h-44 mt-6">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} barSize={36}>
-                  <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <defs>
+                    <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#F59E0B" stopOpacity={1} />
+                      <stop offset="100%" stopColor="#EA580C" stopOpacity={1} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke="var(--chart-grid, #1E293B)" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fill: 'var(--chart-label, #64748b)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip 
                     cursor={{ fill: 'transparent' }}
                     content={({ active, payload }) => {
                       if (active && payload && payload.length) {
                         return (
-                          <div className="bg-slate-900 border border-slate-700 p-2 rounded-xl text-xs">
+                          <div className="bg-[#141C2C] border border-[#222E45] p-2 rounded-xl text-xs shadow-2xl">
                             <p className="text-white font-semibold">{payload[0].payload.name}</p>
-                            <p className="text-emerald-400 font-bold mt-0.5">₹{payload[0].value.toLocaleString('en-IN')}</p>
+                            <p className="text-[#10B981] font-bold mt-0.5">₹{payload[0].value.toLocaleString('en-IN')}</p>
                           </div>
                         );
                       }
                       return null;
                     }}
                   />
-                  <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                    {chartData.map((entry, index) => (
-                      <Cell key={index} fill={entry.color} />
-                    ))}
-                  </Bar>
+                  <Bar dataKey="value" fill="url(#barGradient)" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
-          <div className="border-t border-slate-700/50 pt-4 flex items-center justify-between mt-4">
+          <div className="border-t border-slate-200 dark:border-white/5 pt-4 flex items-center justify-between mt-4">
             <span className="text-xs text-slate-400 font-medium">Total value at risk</span>
-            <span className="text-sm font-extrabold text-white">₹{totalAtRisk.toLocaleString('en-IN')}</span>
+            <span className="text-sm font-extrabold text-slate-900 dark:text-white">₹{totalAtRisk.toLocaleString('en-IN')}</span>
           </div>
         </div>
       </div>
 
       {/* List Modal */}
       {listMedicine && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-800 border border-slate-700 rounded-2xl p-6 w-full max-w-md shadow-2xl relative">
-            <h3 className="text-white font-bold text-lg mb-4">List on B2B Marketplace</h3>
+        <div className="fixed inset-0 bg-white/80 dark:bg-dark/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-modal border border-slate-200 dark:border-white/10 rounded-2xl p-6 w-full max-w-md shadow-2xl relative">
+            <h3 className="text-slate-900 dark:text-white font-bold text-lg mb-4">List on B2B Marketplace</h3>
             <div className="space-y-4">
               <div>
                 <span className="text-xs text-slate-400 block">Medicine Name</span>
-                <span className="text-white font-semibold">{listMedicine.name}</span>
+                <span className="text-slate-900 dark:text-white font-semibold">{listMedicine.name}</span>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -300,7 +332,7 @@ const Dashboard = () => {
                     min={1}
                     value={listQuantity}
                     onChange={(e) => setListQuantity(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"
+                    className="w-full bg-slate-50 dark:bg-dark border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500 dark:focus:border-white/10 transition-colors"
                   />
                 </div>
                 <div>
@@ -309,15 +341,15 @@ const Dashboard = () => {
                     type="number"
                     value={listDiscountPrice}
                     onChange={(e) => setListDiscountPrice(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm"
+                    className="w-full bg-slate-50 dark:bg-dark border border-slate-200 dark:border-white/5 rounded-xl px-3 py-2 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500 dark:focus:border-white/10 transition-colors"
                   />
                 </div>
               </div>
-              {listMessage && <p className="text-xs text-center font-semibold mt-2">{listMessage}</p>}
+              {listMessage && <p className="text-xs text-center font-semibold mt-2 text-emerald-400">{listMessage}</p>}
               <div className="flex gap-2 justify-end mt-4">
                 <button
                   onClick={() => setListMedicine(null)}
-                  className="px-4 py-2 text-slate-400 hover:text-white text-xs font-semibold"
+                  className="px-4 py-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white text-xs font-semibold"
                 >
                   Cancel
                 </button>
@@ -333,7 +365,7 @@ const Dashboard = () => {
           </div>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };
 

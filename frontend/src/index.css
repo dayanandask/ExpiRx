@@ -2,13 +2,17 @@
 
 @import "tailwindcss";
 
+/* Tailwind v4 — map `dark:` variant to when .light-mode-active is NOT present (default = dark) */
+@variant dark (:not(.light-mode-active) &);
+
 @theme {
-  --color-dark: #0f1115;
-  --color-card: #1c1f26;
-  --color-primary: #10b981;
-  --color-secondary: #6366f1;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
+  --color-dark: #0B0F17;
+  --color-card: #141C2C;
+  --color-modal: #141C2C;
+  --color-primary: #10B981;
+  --color-secondary: #6366F1;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
 
   --font-sans: "Inter", "sans-serif";
   --font-display: "Outfit", "sans-serif";
@@ -23,12 +27,26 @@
   }
 }
 
+/* === MARKETPLACE & LEGACY CSS VARIABLES (Dark defaults) === */
+:root {
+  --bg-dark: #0B0F17;
+  --color-card: #141C2C;
+  --text-main: #e2e8f0;
+  --text-muted: #64748b;
+  --border: rgba(255,255,255,0.08);
+  --primary: #10B981;
+  --warning: #F59E0B;
+  --transition: all 0.2s ease;
+  --chart-grid: #1E293B;
+  --chart-label: #64748B;
+}
+
 @layer components {
   .glass-panel {
     @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl;
   }
   .card {
-    @apply bg-card border border-white/5 rounded-2xl p-6;
+    @apply bg-[#141C2C] border border-[#222E45] rounded-2xl p-6;
   }
   .btn-primary {
     @apply bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg font-medium transition-all;
@@ -46,56 +64,52 @@
   @apply bg-white/10 rounded-full hover:bg-white/20;
 }
 
-/* Light Theme Global Overrides */
+/* === LIGHT MODE OVERRIDES === */
 .light-mode-active {
   --color-dark: #f8fafc;
   --color-card: #ffffff;
+  /* Legacy marketplace CSS vars — light mode values */
+  --bg-dark: #f1f5f9;
+  --text-main: #1e293b;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --chart-grid: #F1F5F9;
+  --chart-label: #475569;
 }
 .light-mode-active body {
   background-color: #f8fafc !important;
   color: #1e293b !important;
 }
-.light-mode-active ::-webkit-scrollbar-track {
-  background-color: #f1f5f9;
-}
-.light-mode-active ::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.1);
-}
-.light-mode-active ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(0, 0, 0, 0.2);
-}
-.light-mode-active .bg-slate-900 {
-  background-color: #f1f5f9 !important;
-}
+/* Scrollbars */
+.light-mode-active ::-webkit-scrollbar-track { background-color: #f1f5f9; }
+.light-mode-active ::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,0.1); }
+.light-mode-active ::-webkit-scrollbar-thumb:hover { background-color: rgba(0,0,0,0.2); }
+/* Backgrounds */
+.light-mode-active .bg-slate-900  { background-color: #f1f5f9 !important; }
 .light-mode-active .bg-slate-800,
 .light-mode-active .bg-slate-800\/50,
-.light-mode-active .bg-slate-800\/30 {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-}
+.light-mode-active .bg-slate-800\/30 { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
+/* Dark card & panel tokens -> white in light mode */
+.light-mode-active .bg-\[\#141C2C\]  { background-color: #ffffff !important; }
+.light-mode-active .bg-\[\#080C14\]  { background-color: #f8fafc !important; }
+.light-mode-active .bg-card\/40      { background-color: rgba(255,255,255,0.8) !important; backdrop-filter: blur(12px); }
+.light-mode-active .bg-dark\/40      { background-color: rgba(248,250,252,0.6) !important; }
+/* Borders */
+.light-mode-active .border-\[\#222E45\]  { border-color: #e2e8f0 !important; }
 .light-mode-active .border-slate-700,
 .light-mode-active .border-slate-700\/50,
-.light-mode-active .border-slate-700\/30 {
-  border-color: #e2e8f0 !important;
-}
-.light-mode-active .text-white {
-  color: #0f172a !important;
-}
-.light-mode-active .text-slate-200 {
-  color: #1e293b !important;
-}
-.light-mode-active .text-slate-300 {
-  color: #334155 !important;
-}
-.light-mode-active .text-slate-400 {
-  color: #64748b !important;
-}
-.light-mode-active .text-slate-500 {
-  color: #94a3b8 !important;
-}
-.light-mode-active .text-slate-600 {
-  color: #475569 !important;
-}
+.light-mode-active .border-slate-700\/30 { border-color: #e2e8f0 !important; }
+.light-mode-active .border-white\/5  { border-color: #e2e8f0 !important; }
+.light-mode-active .border-white\/10 { border-color: #e2e8f0 !important; }
+/* Text overrides */
+.light-mode-active .text-white        { color: #0f172a !important; }
+.light-mode-active .text-slate-200    { color: #1e293b !important; }
+.light-mode-active .text-slate-300    { color: #334155 !important; }
+.light-mode-active .text-slate-400    { color: #64748b !important; }
+.light-mode-active .text-slate-500    { color: #64748b !important; }
+.light-mode-active .text-slate-600    { color: #475569 !important; }
+.light-mode-active .text-\[\#94A3B8\] { color: #64748b !important; }
+/* Inputs */
 .light-mode-active input, 
 .light-mode-active select, 
 .light-mode-active textarea {
@@ -103,16 +117,12 @@
   color: #0f172a !important;
   border-color: #cbd5e1 !important;
 }
-.light-mode-active input::placeholder {
-  color: #94a3b8 !important;
-}
-.light-mode-active .bg-slate-900\/50 {
-  background-color: #f1f5f9 !important;
-}
-.light-mode-active .divide-slate-700\/20 > * {
-  border-color: #e2e8f0 !important;
-}
-.light-mode-active .divide-slate-700\/30 > * {
-  border-color: #e2e8f0 !important;
-}
-
+.light-mode-active input::placeholder { color: #94a3b8 !important; }
+/* Dividers */
+.light-mode-active .bg-slate-900\/50     { background-color: #f1f5f9 !important; }
+.light-mode-active .divide-slate-700\/20 > * { border-color: #e2e8f0 !important; }
+.light-mode-active .divide-slate-700\/30 > * { border-color: #e2e8f0 !important; }
+/* Nav bar token */
+.light-mode-active .bg-\[\#0E1420\]  { background-color: #ffffff !important; }
+/* Hover states in light mode */
+.light-mode-active .hover\:bg-\[\#141C2C\]:hover { background-color: #f1f5f9 !important; }

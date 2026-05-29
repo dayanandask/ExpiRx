@@ -31,7 +31,7 @@ const Auth = () => {
     if (res.success) {
       localStorage.setItem('token', res.token);
       localStorage.setItem('user', JSON.stringify(res.user));
-      navigate('/');
+      navigate('/dashboard');
     } else {
       setError(res.message);
     }
@@ -49,7 +49,7 @@ const Auth = () => {
     if (res.success) {
       localStorage.setItem('token', res.token);
       localStorage.setItem('user', JSON.stringify(res.user));
-      navigate('/');
+      navigate('/dashboard');
     } else {
       setError(res.message || JSON.stringify(res)); // Zod validation errors might be an array
     }
@@ -70,9 +70,7 @@ const Auth = () => {
         <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl shadow-2xl p-8">
           
           <div className="flex flex-col items-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-tr from-emerald-400 to-emerald-600 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-emerald-500/30">
-              <ShieldPlus className="w-8 h-8 text-white" />
-            </div>
+            <img src="/favicon.png" alt="MedShelf Logo" className="w-16 h-16 drop-shadow-lg rounded-2xl mb-4 hover:scale-105 transition-transform" />
             <h1 className="text-3xl font-bold text-white tracking-tight">MedShelf</h1>
             <p className="text-slate-400 mt-2 text-center">B2B Secondary Pharmacy Marketplace</p>
           </div>

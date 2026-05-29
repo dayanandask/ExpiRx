@@ -7,6 +7,7 @@ import DeadStock from './pages/DeadStock';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
 import Auth from './pages/Auth';
+import Home from './pages/Home';
 import Layout from './components/Layout';
 import './index.css';
 
@@ -24,15 +25,16 @@ function App() {
   return (
     <Router>
       <Routes>
+        <Route path="/" element={<Home />} />
         <Route path="/auth" element={<Auth />} />
-        <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-          <Route index element={<Dashboard />} />
-          <Route path="inventory" element={<Inventory />} />
-          <Route path="alerts" element={<ExpiryAlerts />} />
-          <Route path="deadstock" element={<DeadStock />} />
-          <Route path="marketplace" element={<Marketplace />} />
-          <Route path="reports" element={<Reports />} />
-          <Route path="settings" element={<Settings />} />
+        <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/inventory" element={<Inventory />} />
+          <Route path="/alerts" element={<ExpiryAlerts />} />
+          <Route path="/deadstock" element={<DeadStock />} />
+          <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
       </Routes>
     </Router>

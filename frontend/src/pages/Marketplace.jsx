@@ -234,15 +234,15 @@ const Marketplace = () => {
 
         {activeTab === 'listings' ? (
           <div className="no-print">
-            <section className="search-bar card" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
+            <section className="search-bar card border border-white/5 dark:border-white/5 transition-colors" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <span>🔍</span>
+                <span className="text-slate-400 dark:text-slate-500">🔍</span>
                 <input 
                   type="text" 
                   placeholder="Search medicine by name, manufacturer, or pharmacy..." 
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  style={{ flex: 1, border: 'none', background: 'transparent', outline: 'none', color: 'var(--text-main)' }}
+                  className="w-full bg-transparent border-none outline-none text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
 
